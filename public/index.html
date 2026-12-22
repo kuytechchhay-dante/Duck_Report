@@ -184,6 +184,13 @@ document.addEventListener("click",e=>{let b=e.target.closest("button");if(!b)ret
 $("reloadReports").addEventListener("click",()=>run(()=>loadState(selectedDate),()=>{syncSelection();refresh();toast("Updated");}));
 (async()=>{setBusy(true);try{await loadState();selectedDate=today;setBusy(false);syncSelection();refresh();showView("form");}catch(e){setBusy(false);operationMessage("Unable to connect to backend: "+e.message);}})();
 
+document
+  .querySelectorAll('input[type="number"][step="1"]')
+  .forEach(function(input) {
+    input.type = "text";
+    input.inputMode = "numeric";
+    input.pattern = "[0-9]+";
+  });
 </script>
 </body>
 </html>
