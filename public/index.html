@@ -1,33 +1,31 @@
 <!DOCTYPE html>
-<!-- Duck Farm Report: live frontend. All authorization and writes are enforced by the Worker API. -->
+<!-- Duck Farm Report: local preview for GitHub Pages. -->
 <html lang="km">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#17684d">
 <title>របាយការណ៍កសិដ្ឋានទា • Duck Farm</title>
-<link rel="stylesheet" href="./styles.css">
+<style>
+
+:root{--green:#17684d;--greenDark:#124e3b;--greenSoft:#e9f5ee;--ink:#182d27;--muted:#61746b;--line:#dce5df;--bg:#f3f6f1;--white:#fff;--warn:#986416;--warnbg:#fff4d9;--danger:#a13f32;--dangerbg:#fcebe8;--radius:15px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Khmer","Khmer OS Battambang",Arial,sans-serif;font-size:16px;line-height:1.6}button,input,textarea,select{font:inherit}button{cursor:pointer;touch-action:manipulation}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #6dbf9c;outline-offset:2px}button:disabled{opacity:.48;cursor:not-allowed}header{background:var(--greenDark);color:white;padding:22px 20px 18px}header .wrap{display:flex;justify-content:space-between;align-items:center;gap:14px}.wrap{max-width:1050px;margin:auto}.brand{display:flex;gap:13px;align-items:center}.logo{width:46px;height:46px;background:#e7f1db;color:#124e3b;border-radius:14px;display:grid;place-items:center;font-size:25px;flex:none}h1,h2,h3,p{margin:0}h1{font-size:21px;line-height:1.5;font-weight:750}.en{font-size:12px;color:#c5e3cf;letter-spacing:.03em}.demo{font-size:11px;border:1px solid #779d8a;padding:4px 9px;border-radius:100px;white-space:nowrap}.shell{max-width:1050px;margin:0 auto;padding:20px 16px 40px}.tabs{display:flex;gap:6px;flex-wrap:wrap;border:1px solid var(--line);background:white;padding:5px;border-radius:13px;margin-bottom:18px}.tab{border:0;background:transparent;color:var(--muted);padding:12px 15px;border-radius:9px;flex:1;font-weight:700;min-height:48px}.tab.active{background:var(--green);color:white}.demo-note{background:#f9f7ed;border:1px solid #e9e1c7;color:#6b592a;padding:11px 14px;border-radius:12px;font-size:13px;margin-bottom:18px}.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:20px;align-items:start}.card{background:white;border:1px solid var(--line);border-radius:var(--radius);padding:21px;box-shadow:0 4px 12px rgba(20,48,32,.035);margin-bottom:14px}.card h2{font-size:19px;font-weight:750;margin:0 0 12px}.card h3{font-size:16px;margin:0 0 8px}.muted{color:var(--muted);font-size:13px}.datebox{display:grid;grid-template-columns:1fr 1fr;gap:12px}.today{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:102px;border:1px solid var(--line);background:white;color:var(--ink);border-radius:12px;padding:14px 16px;text-align:left}.today.active{background:var(--greenSoft);border:2px solid var(--green);color:var(--greenDark)}.datelarge{font-family:Arial,sans-serif;font-size:27px;font-weight:800;line-height:1.3;letter-spacing:-.03em}.date-label{font-size:13px;font-weight:700}.date-other{display:flex;flex-direction:column;justify-content:center}.date-other input{min-height:47px}.date-other label{font-size:13px;color:var(--muted)}.selected{margin-top:8px;font-size:13px;color:var(--greenDark)}.farms{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.farm{background:white;color:var(--ink);border:1px solid var(--line);border-radius:11px;padding:13px 7px;min-height:71px;text-align:center;line-height:1.6;font-weight:700;font-size:14px}.farm.active{border:2px solid var(--green);background:var(--greenSoft);color:var(--greenDark)}.farm small{display:block;color:var(--muted);font-weight:500;font-size:12px}.farm.active small{color:var(--greenDark)}.section-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}.section-head h2{margin:0}.section-icon{width:36px;height:36px;background:var(--greenSoft);border-radius:10px;display:grid;place-items:center;color:var(--green);font-size:18px;flex:none}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fields.three{grid-template-columns:repeat(3,minmax(0,1fr))}.field{display:flex;flex-direction:column;gap:6px;min-width:0}.field label{font-weight:650;font-size:14px}.unit{font-size:12px;color:var(--muted);font-weight:400}input,textarea,select{width:100%;min-width:0;border:1px solid #bbcdc1;background:#fff;color:var(--ink);padding:10px 12px;border-radius:10px;min-height:48px}input[type=number]{font-family:Arial,sans-serif;font-size:22px;font-weight:550;line-height:1.4}textarea{min-height:90px;resize:vertical}input::placeholder{color:#a0a9a3;font-weight:400}.full{grid-column:1/-1}.total{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--greenSoft);padding:10px 13px;border-radius:10px;margin:13px 0 0;color:var(--greenDark);font-size:14px}.total strong{font-family:Arial,sans-serif;font-size:25px;line-height:1.3}.feed-row{display:grid;grid-template-columns:1fr 110px;align-items:center;gap:12px;margin:10px 0}.feed-row label{font-weight:650;font-size:14px}.feed-row input{text-align:right}.primary{border:0;background:var(--green);color:white;font-weight:750;border-radius:11px;padding:13px 16px;min-height:49px}.secondary{border:1px solid var(--line);background:white;color:var(--greenDark);font-weight:700;border-radius:10px;padding:10px 13px;min-height:45px}.danger{color:var(--danger);border-color:#e6b9af}.submit{width:100%;font-size:17px;margin:8px 0 12px}.buttonrow{display:flex;gap:8px;flex-wrap:wrap}.buttonrow button{flex:1}.state{font-size:12px;border-radius:100px;padding:4px 10px;display:inline-block;font-weight:700;line-height:1.5}.pending{background:var(--warnbg);color:var(--warn)}.approved{background:var(--greenSoft);color:var(--green)}.rejected{background:var(--dangerbg);color:var(--danger)}.corrected{background:#e9effc;color:#31518e}.summaryline{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.summaryline:last-child{border:0}.summaryline strong{font-size:15px}.stat{display:inline-block;font-size:22px;font-weight:750;font-family:Arial,sans-serif;color:var(--greenDark)}.divider{border:0;border-top:1px solid var(--line);margin:17px 0}.check{display:flex;justify-content:space-between;align-items:center;padding:13px;border-radius:10px;margin-top:12px;background:var(--greenSoft);gap:10px}.check.warn{background:var(--warnbg);color:var(--warn)}.check.bad{background:var(--dangerbg);color:var(--danger)}.check b{font-size:20px}.note{font-size:13px;line-height:1.7;color:var(--muted);margin:7px 0}.alert{padding:12px;border:1px solid #e5c98c;background:var(--warnbg);border-radius:10px;color:var(--warn);font-size:13px;margin-bottom:12px}.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:90%;padding:12px 18px;background:var(--greenDark);color:white;border-radius:11px;font-weight:700;box-shadow:0 6px 30px #0003;z-index:10;font-size:14px}.hidden{display:none!important}.reportlist{display:grid;gap:9px}.reportitem{display:block;width:100%;padding:12px 13px;background:white;border:1px solid var(--line);border-radius:11px;text-align:left;color:var(--ink)}.reportitem.active{border:2px solid var(--green);background:var(--greenSoft)}.reportmeta{display:flex;justify-content:space-between;gap:8px;align-items:center}.reportnumbers{font-size:13px;color:var(--muted);margin-top:6px}.receipt{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f5f8;padding:14px;border-radius:11px;font-size:14px;line-height:1.75}.historyitem{border-left:3px solid #d2e5d7;padding:8px 0 8px 13px;margin:8px 0}.historyitem strong{font-size:14px}.preview{border:1px solid var(--green);background:white}.tagline{margin-bottom:12px}.no-records{padding:20px 8px;text-align:center;color:var(--muted);font-size:14px}.spacer{height:6px}footer{font-size:12px;color:var(--muted);text-align:center;padding:18px 0}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.toolbar h2{margin:0}.small{font-size:12px;padding:8px 10px;min-height:36px}.numeric{font-family:Arial,sans-serif;font-variant-numeric:tabular-nums}.error{color:var(--danger);font-size:13px;min-height:20px}.label-wrap{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
+@media(max-width:760px){header{padding:15px 16px}.shell{padding:14px 12px 30px}.layout{grid-template-columns:1fr;gap:12px}.card{padding:16px;margin-bottom:12px}.tabs{margin-bottom:12px}.tab{font-size:12px;padding:9px 5px}.datebox{grid-template-columns:1fr 1fr}.today{padding:11px 10px}.datelarge{font-size:23px}.fields.three{gap:8px}.fields.three input{padding:10px 6px}.fields.three label{font-size:12px}.farm{font-size:12px;padding:10px 4px;min-height:62px}.demo{font-size:10px}.brand{gap:8px}.logo{width:39px;height:39px}h1{font-size:18px}.card h2{font-size:17px}.field label{font-size:13px}.tab{min-height:45px}.feed-row{grid-template-columns:1fr 96px}}
+@media(max-width:350px){.datebox{grid-template-columns:1fr}.fields.three{grid-template-columns:1fr 1fr 1fr}.datelarge{font-size:25px}.demo{font-size:9px}}
+
+.login-shell{max-width:460px;margin:28px auto;padding:0 14px}.login-card{padding:24px}.login-card h2{margin-top:0}.login-card .field{margin:20px 0}.login-card button{width:100%;min-height:48px}.accountbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}.accountbar .account-actions{display:flex;gap:8px;align-items:center}.state.syncing{background:#e8eef9;color:#315381}.state.sync_failed{background:var(--dangerbg);color:var(--danger)}.delivery-state{font-size:12px;font-weight:700}.delivery-state.sent{color:#17684d}.delivery-state.failed,.delivery-state.unknown,.delivery-state.not_configured{color:var(--danger)}.wide-note{word-break:break-word}.busy-note{color:var(--muted);font-size:13px}.notice{margin-bottom:12px}.login-card input{width:100%}.accountbar .secondary{white-space:nowrap}
+
+</style>
 </head>
 <body>
 <header><div class="wrap"><div class="brand"><div class="logo" aria-hidden="true">🦆</div><div><h1>របាយការណ៍កសិដ្ឋានទា</h1><div class="en">DUCK FARM REPORT</div></div></div><span class="demo">DUCK FARM</span></div></header>
-<section id="loginView" class="login-shell">
-  <div class="card login-card">
-    <h2>ចូលប្រើរបាយការណ៍</h2>
-    <p class="muted">សូមបញ្ចូលលេខកូដសម្ងាត់របស់អ្នក។</p>
-    <form id="loginForm">
-      <div class="field"><label for="accessCode">លេខកូដសម្ងាត់ / Access code</label><input type="password" inputmode="text" id="accessCode" autocomplete="current-password" required maxlength="64" spellcheck="false"></div>
-      <button class="primary" id="loginBtn" type="submit">ចូលប្រើ / Sign in</button>
-    </form>
-    <p class="error" id="loginError" role="alert"></p>
-  </div>
-</section>
-<div class="shell hidden" id="appShell">
-  <div class="accountbar"><div><strong id="accountName"></strong> <span class="busy-note" id="busyNote"></span></div><div class="account-actions"><button class="secondary small" id="reloadReports" type="button">Refresh</button><button class="secondary small" id="logoutBtn" type="button">Sign out</button></div></div>
+<div class="shell" id="appShell">
+  <div class="accountbar"><div><strong id="accountName"></strong> <span class="busy-note" id="busyNote"></span></div><div class="account-actions"><button class="secondary small" id="reloadReports" type="button">Refresh</button></div></div>
   <div class="alert hidden notice" id="configNotice"></div>
   <div class="alert hidden notice" id="operationNotice" role="status"></div>
   <nav class="tabs" aria-label="ផ្នែក">
     <button class="tab active" data-tab="form" type="button">បញ្ចូលរបាយការណ៍</button>
     <button class="tab" data-tab="history" type="button">ប្រវត្តិរបាយការណ៍</button>
-    <button class="tab hidden" data-tab="review" type="button">ពិនិត្យ / Approve <span id="pendingCount"></span></button>
+    <button class="tab" data-tab="review" type="button">ពិនិត្យ / Approve <span id="pendingCount"></span></button>
   </nav>
   <main id="formView" class="layout">
     <div>
@@ -87,12 +85,143 @@
   </main>
   <main id="historyView" class="layout hidden"><div class="card"><div class="toolbar"><h2>ប្រវត្តិរបាយការណ៍</h2><button id="historyNew" type="button" class="secondary small">បញ្ចូលថ្មី</button></div><div id="historyList" class="reportlist"></div></div><div id="historyDetail" class="card"></div></main>
   <main id="reviewView" class="layout hidden"><div>
-    <section class="card"><div class="toolbar"><h2>របាយការណ៍រង់ចាំពិនិត្យ</h2><span id="reviewCount" class="state pending"></span></div><p class="muted">សម្រាប់ម្ចាស់កសិដ្ឋាន និងបងប្អូនដែលមានសិទ្ធិអនុម័ត</p><div class="divider"></div><div id="reviewList" class="reportlist"></div></section>
-    <section class="card"><h2>សារ Telegram</h2><p class="muted">Delivery history and safe retries</p><div class="divider"></div><div id="receiptLog"></div></section></div>
+    <section class="card"><div class="toolbar"><h2>របាយការណ៍រង់ចាំពិនិត្យ</h2><span id="reviewCount" class="state pending"></span></div><p class="muted">សាកល្បងប៉ុណ្ណោះ — anyone using this browser can approve.</p><div class="divider"></div><div id="reviewList" class="reportlist"></div></section>
+    <section class="card"><h2>សារ Telegram</h2><p class="muted">Simulated messages only — not sent to Telegram</p><div class="divider"></div><div id="receiptLog"></div></section></div>
     <section class="card" id="reviewDetail"></section></main>
-  <footer>Duck Farm Report • Reports synchronize to Google Sheets only after approval.</footer>
+  <footer>Duck Farm Report • GitHub Pages preview • Reports saved only in this browser; no live Google Sheets or Telegram connection.</footer>
 </div>
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
-<script src="./app.js" defer></script>
+<script>
+
+"use strict";
+const FARM={1:"រោងខាងជើង",2:"រោងខាងត្បូង",3:"រោងខាងក្រោយ"};
+const keys=["trays","loose","broken","bundles","saleTrays","saleLoose","extra","blue","red","dehues","remaining","note"];
+const defaults={trays:"",loose:"",broken:"",bundles:"0",saleTrays:"0",saleLoose:"0",extra:"0",blue:"0",red:"",dehues:"0",remaining:"",note:""};
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n).toLocaleString("en-US",{maximumFractionDigits:2});
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const todayISO=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Phnom_Penh",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+let today=todayISO(),minDate="2026-12-01",actor="",admin=false,busy=false;
+const dateLabel=x=>x.split("-").reverse().join("/");
+const prevDate=x=>{const d=new Date(x+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10)};
+const timestamp=()=>new Date().toISOString();
+const stampLabel=s=>new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Phnom_Penh",dateStyle:"short",timeStyle:"short"}).format(new Date(s));
+const statusLabel={pending:"រង់ចាំ",approved:"បានអនុម័ត",rejected:"បានបដិសេធ",corrected:"បានកែប្រែ",syncing:"កំពុងបញ្ចូល",sync_failed:"ត្រូវផ្ទៀងផ្ទាត់"};
+let records={},outbox=[],selectedFarm=1,selectedDate=today,activeRecord=null,mode="employee",draft=null,previewDraft=null,view="form",historyId=null,reviewId=null,toastTimer;
+function locked(r){return r&&!["pending","rejected"].includes(r.status)}
+const storageKey="duck-report-github-preview-v1";
+function readStore(){
+  const raw=localStorage.getItem(storageKey);
+  if(!raw)return {records:{},outbox:[]};
+  const data=JSON.parse(raw);
+  if(!data.records||!Array.isArray(data.outbox))throw Error("Local records could not be read.");
+  return data;
+}
+function saveStore(store){localStorage.setItem(storageKey,JSON.stringify(store))}
+function apiError(message,status=409){const e=Error(message);e.status=status;throw e;}
+function eventFor(store,r,event,note=""){
+  const at=timestamp(),version=r.version,who="local user";
+  const snap={...r.data};
+  r.audit.push({event,actor:who,version,at,data:snap,note,delivery:"simulated"});
+  const c=calc(snap);
+  store.outbox.unshift({id:r.id,event,eventId:crypto.randomUUID(),actor:who,version,at,delivery:"simulated",text:[event.toUpperCase()+" · "+r.id+" · v"+version,FARM[r.farm],"Production: "+c.production+" | Sales: "+c.sales+" | Extra: "+snap.extra,"Broken: "+snap.broken+" | Feed: "+c.feed+" | Remaining: "+snap.remaining,note||snap.note||""].filter(Boolean).join("\n")});
+}
+async function api(path,params){
+  const store=readStore(),currentDay=todayISO();
+  if(path.startsWith("/api/state"))return {actor:"local user",admin:true,today:currentDay,minDate,records:store.records,outbox:store.outbox,telegramConfigured:false,sheetConfigured:false};
+  if(path==="/api/submit"){
+    const p=params,old=store.records[p.id];
+    if(!Object.hasOwn(FARM,p.farm)||p.id!==idFor(p.date,p.farm)||p.date<minDate||p.date>currentDay)apiError("Invalid report.");
+    if((old?.version||0)!==p.expectedVersion||locked(old))apiError("Report changed. Refresh before editing.");
+    for(const key of keys.filter(k=>k!=="note"))if(!Number.isFinite(p.data[key])||p.data[key]<0)apiError("Invalid "+key);
+    const r={id:p.id,date:p.date,farm:p.farm,data:{...p.data},version:(old?.version||0)+1,status:"pending",actor:"local user",createdAt:old?.createdAt||timestamp(),lastUpdated:timestamp(),decisionNote:"",audit:old?.audit||[]};
+    store.records[r.id]=r;eventFor(store,r,old?"corrected":"submitted");saveStore(store);
+    return {record:r,delivery:{status:"simulated"}};
+  }
+  if(path==="/api/review"){
+    const r=store.records[params.id];
+    if(!r||r.version!==params.version||r.status!=="pending")apiError("Report changed. Refresh before approving.");
+    if(!["approved","rejected"].includes(params.decision))apiError("Invalid decision.");
+    const note=(params.note||"").trim();
+    if(params.decision==="rejected"&&!note)apiError("Enter a rejection reason.");
+    if(params.decision==="approved"){
+      const p=store.records[idFor(prevDate(r.date),r.farm)];
+      const c=calc(r.data);
+      if(p?.status==="approved"&&p.data.remaining+c.production-c.sales-r.data.extra!==r.data.remaining&&!note)apiError("Egg-stock discrepancy. Enter a review note.");
+    }
+    r.status=params.decision;r.decisionNote=note;r.lastUpdated=timestamp();eventFor(store,r,r.status,note);saveStore(store);
+    return {record:r,delivery:{status:"simulated"}};
+  }
+  apiError("Unsupported local action",404);
+}
+function activeSession(s){actor=s.actor;admin=s.admin;today=s.today;minDate=s.minDate;records=s.records||{};outbox=s.outbox||[];$("appShell").classList.remove("hidden");document.querySelector('[data-tab="review"]').classList.toggle("hidden",!admin);$("accountName").textContent="Duck Farm Report";$("reportDate").min=minDate;$("reportDate").max=today;$("todayLarge").textContent=dateLabel(today);$("todayDay").textContent=new Intl.DateTimeFormat("km-KH",{timeZone:"Asia/Phnom_Penh",weekday:"long"}).format(new Date(today+"T12:00:00+07:00"));$("configNotice").textContent="សាកល្បងប៉ុណ្ណោះ — GitHub Pages preview. Reports stay in this browser. Approval is local only; no data is sent to Google Sheets or Telegram."; $("configNotice").classList.remove("hidden");if(!admin&&view==="review")view="form";}
+async function loadState(date){const s=await api("/api/state"+(date?"?date="+encodeURIComponent(date):""));activeSession(s);return s}
+function setBusy(flag){busy=flag;$("busyNote").textContent=flag?"កំពុងដំណើរការ…":"";document.querySelectorAll("button").forEach(b=>{if(flag){b.dataset.beforeBusy=b.disabled?"1":"0";b.disabled=true;}else if(b.dataset.beforeBusy!==undefined){b.disabled=b.dataset.beforeBusy==="1";delete b.dataset.beforeBusy;}})}
+function operationMessage(text){$("operationNotice").textContent=text;$("operationNotice").classList.remove("hidden");}
+function deliveryText(d){if(d?.status==="simulated")return "Telegram: simulated only";return "Telegram: "+(d?.status||"unknown")+" — check notification history.";}
+async function run(action,after,refreshOnError=false){if(busy)return;setBusy(true);try{const result=await action();setBusy(false);after(result);}catch(e){setBusy(false);operationMessage(e.message);toast(e.message);if(refreshOnError){const n=$("decisionNote")?.value;try{await loadState(selectedDate);refresh();if(n&&$("decisionNote"))$("decisionNote").value=n;}catch{}}}}
+function toast(s){$("toast").textContent=s;$("toast").classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.add("hidden"),3400)}
+function idFor(date,farm){return date.replace(/-/g,"")+"-F"+farm}
+function calc(d){return {production:Number(d.trays||0)*30+Number(d.loose||0),sales:Number(d.bundles||0)*300+Number(d.saleTrays||0)*30+Number(d.saleLoose||0),feed:Number(d.blue||0)+Number(d.red||0)+Number(d.dehues||0)}}
+function dataFromForm(){let d={};for(let k of keys)d[k]=k==="note"?$(k).value.trim():Number($(k).value);return d}
+function previousStock(date,farm){const prior=records[idFor(prevDate(date),farm)];return prior?.status==="approved"?{value:Number(prior.data.remaining),source:"Previous day's approved physical count"}:null}
+function recCheck(r){const p=previousStock(r.date,r.farm),c=calc(r.data);if(!p)return {kind:"warn",expected:null,diff:null,note:"No previous-day approved report in this system yet."};const e=p.value+c.production-c.sales-Number(r.data.extra);let diff=Number(r.data.remaining)-e;return {kind:diff===0?"ok":"bad",expected:e,diff,note:p.source+"; unreported egg movements are not included."}}
+function renderCheck(r){const z=recCheck(r);if(z.expected===null)return '<div class="check warn"><span>ស្តុកគណនា / Expected stock</span><b>—</b></div><p class="note">'+esc(z.note)+'</p>';return '<div class="check '+(z.kind==="bad"?"bad":"")+'"><div>ស្តុកគណនា: '+fmt(z.expected)+'<br>ស្តុកជាក់ស្តែង: '+fmt(r.data.remaining)+'</div><div><small>លម្អៀង</small><br><b class="numeric">'+(z.diff>0?"+":"")+fmt(z.diff)+'</b></div></div><p class="note">'+esc(z.note)+'</p>'}
+function updateTotals(){const d=dataFromForm(),c=calc(d);$("producedTotal").textContent=fmt(c.production);$("soldTotal").textContent=fmt(c.sales);$("feedTotal").textContent=fmt(c.feed);const has=$("remaining").value!=="";const p=previousStock(selectedDate,selectedFarm);const div=$("formCheck");if(!p){div.className="check warn";div.innerHTML="<span>ស្តុកគណនា</span><strong>—</strong>";$("checkNote").textContent="មិនមានរបាយការណ៍ថ្ងៃមុននៅក្នុងប្រព័ន្ធ។";return}const e=p.value+c.production-c.sales-Number(d.extra),diff=has?Number(d.remaining)-e:null;div.className="check "+(diff!==null&&diff!==0?"bad":"");div.innerHTML="<span>ស្តុកគណនា: "+fmt(e)+(diff===null?"":"<br>លម្អៀង: "+(diff>0?"+":"")+fmt(diff))+"</span><strong>"+fmt(e)+"</strong>";$("checkNote").textContent="គណនាពីរបាយការណ៍ថ្ងៃមុនដែលបានអនុម័ត។"}
+function statusPill(s){return '<span class="state '+s+'">'+(statusLabel[s]||s)+'</span>'}
+function currentRecord(){return records[idFor(selectedDate,selectedFarm)]||null}
+function loadForm(r){let d=r?r.data:defaults;keys.forEach(k=>$(k).value=d[k]??defaults[k]);activeRecord=r?r.id:null;previewDraft=null;draft=null;$("confirmCard").classList.add("hidden");$("reportForm").classList.remove("hidden");$("formError").textContent="";const isLocked=locked(r);keys.forEach(k=>$(k).disabled=!!isLocked);$("reviewBtn").disabled=!!isLocked;$("reviewBtn").textContent=r?"ពិនិត្យការកែប្រែ":"ពិនិត្យមុនបញ្ជូន";const e=$("existingInfo");if(r){e.classList.remove("hidden");e.textContent=isLocked?"របាយការណ៍នេះបានបិទ។ សូមទាក់ទងម្ចាស់កសិដ្ឋាន។":"របាយការណ៍មានរួចហើយ។ អ្នកអាចកែប្រែ រួចបញ្ជូនម្តងទៀត។"}else e.classList.add("hidden");updateTotals();renderOverview()}
+function syncSelection(reset=true){$("reportDate").value=selectedDate;$("todayBtn").classList.toggle("active",selectedDate===today);$("selectedDate").textContent="ថ្ងៃរបាយការណ៍៖ "+dateLabel(selectedDate);document.querySelectorAll("[data-farm]").forEach(b=>b.classList.toggle("active",Number(b.dataset.farm)===selectedFarm));if(reset)loadForm(currentRecord());}
+function changeSelection(date,farm){if(busy||date>today||date<minDate||!date){$("reportDate").value=selectedDate;toast("សូមជ្រើសថ្ងៃត្រឹមត្រូវ");return;}if(date===selectedDate){selectedFarm=farm;syncSelection();return;}run(()=>loadState(date),()=>{selectedDate=date;selectedFarm=farm;mode="employee";syncSelection();refresh()})}
+function sortedRecords(){return Object.values(records).sort((a,b)=>b.lastUpdated.localeCompare(a.lastUpdated))}
+function item(r,selected=false){let c=calc(r.data);return '<button type="button" class="reportitem '+(selected?"active":"")+'" data-record="'+esc(r.id)+'"><div class="reportmeta"><strong>'+esc(FARM[r.farm])+'</strong>'+statusPill(r.status)+'</div><div class="reportnumbers">'+dateLabel(r.date)+' · ពង '+fmt(c.production)+' · សល់ '+fmt(r.data.remaining)+'</div></button>'}
+function renderOverview(){$("overviewDate").textContent=dateLabel(selectedDate);$("farmOverview").innerHTML=Object.entries(FARM).map(([k,n])=>{const r=records[idFor(selectedDate,k)];return '<div class="summaryline"><strong>'+n+'</strong>'+(r?statusPill(r.status):'<span class="muted">មិនទាន់បញ្ជូន</span>')+'</div>'}).join("");const rs=sortedRecords().slice(0,3);$("recentList").innerHTML=rs.length?rs.map(r=>item(r)).join(""):'<p class="no-records">មិនទាន់មានរបាយការណ៍</p>';}
+function details(r){const d=r.data,c=calc(d);return '<div class="reportmeta"><strong>'+esc(FARM[r.farm])+'</strong><span class="muted">'+dateLabel(r.date)+'</span></div><div class="summaryline"><span>ពងល្អ / Production</span><strong class="numeric">'+fmt(c.production)+'</strong></div><div class="summaryline"><span>ពងបែក / Broken</span><strong class="numeric">'+fmt(d.broken)+'</strong></div><div class="summaryline"><span>លក់ប្រចាំថ្ងៃ / Sales</span><strong class="numeric">'+fmt(c.sales)+'</strong></div><div class="summaryline"><span>លក់រាយ / Extra</span><strong class="numeric">'+fmt(d.extra)+'</strong></div><div class="summaryline"><span>ចំណីចិនខៀវ</span><strong class="numeric">'+fmt(d.blue)+'</strong></div><div class="summaryline"><span>ចំណីចិនក្រហម</span><strong class="numeric">'+fmt(d.red)+'</strong></div><div class="summaryline"><span>De Hues</span><strong class="numeric">'+fmt(d.dehues)+'</strong></div><div class="summaryline"><span>ពងសល់ជាក់ស្តែង</span><strong class="numeric">'+fmt(d.remaining)+'</strong></div>'+renderCheck(r)+(d.note?'<p class="note">កំណត់ចំណាំ: '+esc(d.note)+'</p>':"")}
+function historyHTML(r){return '<div class="divider"></div><h3>ប្រវត្តិកែប្រែ</h3>'+r.audit.slice().reverse().map(a=>'<div class="historyitem"><strong>'+esc(a.event.toUpperCase())+' · '+esc(a.actor)+' · v'+a.version+'</strong><div class="muted">'+stampLabel(a.at)+'</div><div class="muted">ពង '+fmt(calc(a.data).production)+' · លក់ '+fmt(calc(a.data).sales)+' · សល់ '+fmt(a.data.remaining)+(a.note?' · '+esc(a.note):"")+' · Telegram: '+esc(a.delivery||'')+'</div></div>').join("")}
+function showView(v){if(v==="review"&&!admin)return;view=v;document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===v));["form","history","review"].forEach(t=>$(t+"View").classList.toggle("hidden",t!==v));if(v==="form"){renderOverview()}else if(v==="history"){renderHistory()}else renderReview();window.scrollTo(0,0)}
+function renderHistory(){const rs=sortedRecords();if(!rs.some(r=>r.id===historyId))historyId=rs[0]?.id||null;$("historyList").innerHTML=rs.length?rs.map(r=>item(r,r.id===historyId)).join(""):'<p class="no-records">មិនទាន់មានរបាយការណ៍</p>';let r=records[historyId];$("historyDetail").innerHTML=r?'<h2>ID: '+esc(r.id)+'</h2>'+statusPill(r.status)+details(r)+(!locked(r)?'<button class="primary submit" data-edit="'+esc(r.id)+'">កែប្រែរបាយការណ៍</button>':"")+historyHTML(r)+'<div class="divider"></div><h3>សារ Telegram</h3><pre class="receipt">'+esc(outbox.find(m=>m.id===r.id)?.text||"See revision history")+"</pre>":'<h2>ជ្រើសរើសរបាយការណ៍</h2><p class="muted">Select a report to view details and history.</p>'}
+function renderReview(){
+  if(!admin)return;
+  let rs=sortedRecords().filter(r=>["pending","syncing","sync_failed"].includes(r.status));if(!rs.some(r=>r.id===reviewId))reviewId=rs[0]?.id||null;
+  $("reviewCount").textContent=rs.length+" open";$("reviewList").innerHTML=rs.length?rs.map(r=>item(r,r.id===reviewId)).join(""):'<p class="no-records">មិនមានរបាយការណ៍រង់ចាំ</p>';
+  const r=records[reviewId];let detail='<h2>ជ្រើសរើសរបាយការណ៍</h2><p class="muted">No pending reports.</p>';
+  if(r){
+    const errorNote=r.syncError?'<div class="alert wide-note">'+esc(r.syncError)+'</div>':"";
+    const note='<div class="divider"></div><div class="field"><label for="decisionNote">មតិយោបល់ (ការបដិសេធ / លម្អៀង)</label><textarea maxlength="500" id="decisionNote" placeholder="Reason or review note">'+esc(r.decisionNote||"")+'</textarea></div><div class="spacer"></div>';
+    const buttons=r.status==="pending"?'<div class="buttonrow"><button class="secondary" data-owner-edit="'+esc(r.id)+'">កែប្រែ / Edit</button><button class="secondary danger" data-reject="'+esc(r.id)+'">បដិសេធ</button><button class="primary" data-approve="'+esc(r.id)+'">អនុម័ត</button></div>':r.canRetry?'<button class="primary submit" data-approve="'+esc(r.id)+'">Retry same revision / ព្យាយាមម្តងទៀត</button>':'<p class="muted">Synchronization in progress. Refresh in two minutes if interrupted.</p>';
+    detail='<h2>ពិនិត្យរបាយការណ៍</h2><div class="tagline"><span class="muted">'+esc(r.id)+' · v'+r.version+'</span>'+statusPill(r.status)+'</div>'+details(r)+errorNote+note+buttons+historyHTML(r);
+  }
+  $("reviewDetail").innerHTML=detail;
+  $("receiptLog").innerHTML=outbox.length?outbox.slice(0,20).map(m=>'<div class="historyitem"><strong>'+esc(m.event.toUpperCase())+' · '+esc(m.id)+'</strong><p class="delivery-state '+esc(m.delivery)+'">Telegram: '+esc(m.delivery)+(m.detail?' · '+esc(m.detail):'')+'</p><pre class="receipt">'+esc(m.text)+'</pre>'+(['queued','failed','not_configured'].includes(m.delivery)?'<button class="secondary small" data-retry="'+esc(m.eventId)+'">Retry Telegram</button>':"")+'</div>').join(""):'<p class="no-records">មិនទាន់មានសារ</p>';
+}
+function refresh(){const count=Object.values(records).filter(r=>["pending","syncing","sync_failed"].includes(r.status)).length;$("pendingCount").textContent=count?'('+count+')':"";renderOverview();if(view==="history")renderHistory();if(view==="review")renderReview()}
+function editRecord(id,owner){let r=records[id];if(!r)return;if(locked(r))return;selectedDate=r.date;selectedFarm=r.farm;mode=owner?"owner":"employee";syncSelection();showView("form");toast(owner?"Correction mode":"កែប្រែរបាយការណ៍")}
+function decide(id,status){const r=records[id];if(!admin||!r||busy)return;let note=($("decisionNote")?.value||"").trim();if(status==="rejected"&&!note){toast("សូមបញ្ចូលមូលហេតុបដិសេធ");$("decisionNote")?.focus();return;}
+  if (status === "approved") {
+    const password = window.prompt("សូមបញ្ចូលលេខសម្ងាត់ / Enter approval password");
+
+    if (password === null) return;
+
+    if (password !== "568363") {
+        toast("លេខសម្ងាត់មិនត្រឹមត្រូវ / Incorrect password");
+        return;
+    }
+}
+  run(async()=>{const result=await api("/api/review",{id,version:r.version,decision:status,note});await loadState(selectedDate);return result;},result=>{refresh();operationMessage((status==="approved"?"Approved locally. ":"Rejected. ")+deliveryText(result.delivery));toast(status==="approved"?"បានអនុម័ត":"បានបដិសេធ");},true);
+}
+$("todayLarge").textContent=dateLabel(today);$("todayDay").textContent=new Intl.DateTimeFormat("km-KH",{timeZone:"Asia/Phnom_Penh",weekday:"long"}).format(new Date());$("reportDate").max=today;
+$("todayBtn").addEventListener("click",()=>changeSelection(today,selectedFarm));$("reportDate").addEventListener("change",e=>changeSelection(e.target.value,selectedFarm));
+document.querySelectorAll("[data-farm]").forEach(b=>b.addEventListener("click",()=>changeSelection(selectedDate,Number(b.dataset.farm))));
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.tab)));document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.go)));
+$("historyNew").addEventListener("click",()=>{mode="employee";syncSelection();showView("form")});
+keys.forEach(k=>$(k).addEventListener("input",updateTotals));
+$("reportForm").addEventListener("submit",e=>{e.preventDefault();if(busy||selectedDate>today||selectedDate<minDate||!selectedDate)return;let r=currentRecord();if(locked(r)){toast("Report already closed.");return}previewDraft={id:idFor(selectedDate,selectedFarm),farm:selectedFarm,date:selectedDate,data:dataFromForm()};$("confirmDetails").innerHTML=details(previewDraft);$("reportForm").classList.add("hidden");$("confirmCard").classList.remove("hidden");window.scrollTo(0,0)});
+$("cancelPreview").addEventListener("click",()=>{$("reportForm").classList.remove("hidden");$("confirmCard").classList.add("hidden")});
+$("submitReport").addEventListener("click",()=>{if(!previewDraft||busy)return;const p=previewDraft,old=records[p.id];if(locked(old)){toast("Report already closed.");return;}run(async()=>{const result=await api("/api/submit",{...p,expectedVersion:old?.version||0});await loadState(selectedDate);return result;},result=>{previewDraft=null;loadForm(currentRecord());refresh();showView("form");operationMessage("របាយការណ៍ត្រូវបានរក្សាទុក។ "+deliveryText(result.delivery));toast("បានបញ្ជូនរបាយការណ៍");});});
+document.addEventListener("click",e=>{let b=e.target.closest("button");if(!b)return;if(b.dataset.record){if(view==="review"){reviewId=b.dataset.record;renderReview();if(window.innerWidth<760)$("reviewDetail").scrollIntoView({block:"start"})}else if(view==="history"){historyId=b.dataset.record;renderHistory();if(window.innerWidth<760)$("historyDetail").scrollIntoView({block:"start"})}else{historyId=b.dataset.record;showView("history")}}if(b.dataset.edit)editRecord(b.dataset.edit,false);if(b.dataset.ownerEdit)editRecord(b.dataset.ownerEdit,true);if(b.dataset.approve)decide(b.dataset.approve,"approved");if(b.dataset.reject)decide(b.dataset.reject,"rejected");if(b.dataset.retry&&admin)run(async()=>{const result=await api("/api/telegram/retry",{eventId:b.dataset.retry});await loadState(selectedDate);return result;},result=>{renderReview();operationMessage(deliveryText(result.delivery));},true)});
+$("reloadReports").addEventListener("click",()=>run(()=>loadState(selectedDate),()=>{syncSelection();refresh();toast("Updated");}));
+(async()=>{setBusy(true);try{await loadState();selectedDate=today;setBusy(false);syncSelection();refresh();showView("form");}catch(e){setBusy(false);operationMessage("Unable to open local storage: "+e.message);}})();
+
+</script>
 </body>
 </html>
