@@ -1,0 +1,19 @@
+name = "duck-report-automate"
+main = "src/worker.mjs"
+compatibility_date = "2026-12-22"
+workers_dev = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "duck-report-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[vars]
+REPORT_START_DATE = "2026-12-01"
+# Never put tokens, private keys, or access codes here. Use Worker Secrets.

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<!-- Duck Farm Report: live frontend. All authorization and writes are enforced by the Worker API. -->
+<html lang="km">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#17684d">
+<title>របាយការណ៍កសិដ្ឋានទា • Duck Farm</title>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><div class="logo" aria-hidden="true">🦆</div><div><h1>របាយការណ៍កសិដ្ឋានទា</h1><div class="en">DUCK FARM REPORT</div></div></div><span class="demo">DUCK FARM</span></div></header>
+<section id="loginView" class="login-shell">
+  <div class="card login-card">
+    <h2>ចូលប្រើរបាយការណ៍</h2>
+    <p class="muted">សូមបញ្ចូលលេខកូដសម្ងាត់របស់អ្នក។</p>
+    <form id="loginForm">
+      <div class="field"><label for="accessCode">លេខកូដសម្ងាត់ / Access code</label><input type="password" inputmode="text" id="accessCode" autocomplete="current-password" required maxlength="64" spellcheck="false"></div>
+      <button class="primary" id="loginBtn" type="submit">ចូលប្រើ / Sign in</button>
+    </form>
+    <p class="error" id="loginError" role="alert"></p>
+  </div>
+</section>
+<div class="shell hidden" id="appShell">
+  <div class="accountbar"><div><strong id="accountName"></strong> <span class="busy-note" id="busyNote"></span></div><div class="account-actions"><button class="secondary small" id="reloadReports" type="button">Refresh</button><button class="secondary small" id="logoutBtn" type="button">Sign out</button></div></div>
+  <div class="alert hidden notice" id="configNotice"></div>
+  <div class="alert hidden notice" id="operationNotice" role="status"></div>
+  <nav class="tabs" aria-label="ផ្នែក">
+    <button class="tab active" data-tab="form" type="button">បញ្ចូលរបាយការណ៍</button>
+    <button class="tab" data-tab="history" type="button">ប្រវត្តិរបាយការណ៍</button>
+    <button class="tab hidden" data-tab="review" type="button">ពិនិត្យ / Approve <span id="pendingCount"></span></button>
+  </nav>
+  <main id="formView" class="layout">
+    <div>
+      <form id="reportForm">
+        <section class="card"><h2>ថ្ងៃ និងរោងទា</h2><div class="datebox">
+          <button type="button" id="todayBtn" class="today active"><span class="date-label">ថ្ងៃនេះ</span><span id="todayLarge" class="datelarge"></span><span id="todayDay" class="muted"></span></button>
+          <div class="date-other"><label for="reportDate">ជ្រើសរើសថ្ងៃ</label><input id="reportDate" type="date" required><span class="muted">អាចជ្រើសថ្ងៃមុន</span></div>
+        </div>
+        <p class="selected" id="selectedDate"></p>
+        <div class="divider"></div><h3>ជ្រើសរើសរោងទា</h3>
+        <div class="farms" id="farms">
+          <button type="button" data-farm="1" class="farm active">រោងខាងជើង<small>Farm 1</small></button>
+          <button type="button" data-farm="2" class="farm">រោងខាងត្បូង<small>Farm 2</small></button>
+          <button type="button" data-farm="3" class="farm">រោងខាងក្រោយ<small>Farm 3</small></button>
+        </div>
+        <div id="existingInfo" class="alert hidden"></div>
+        </section>
+        <section class="card"><div class="section-head"><div class="section-icon">🥚</div><h2>ពងទាប្រចាំថ្ងៃ</h2></div>
+          <p class="muted">រាប់ពងល្អ ដោយមិនរាប់ពងបែក</p><div class="spacer"></div>
+          <div class="fields">
+            <div class="field"><label for="trays">ចំនួនផ្លា <span class="unit">(30 គ្រាប់)</span></label><input id="trays" type="number" inputmode="numeric" min="0" max="100000" step="1" required placeholder="0"></div>
+            <div class="field"><label for="loose">ពងរាយ (គ្រាប់)</label><input id="loose" type="number" inputmode="numeric" min="0" max="100000" step="1" required placeholder="0"></div>
+            <div class="field full"><label for="broken">ពងបែក (គ្រាប់)</label><input id="broken" type="number" inputmode="numeric" min="0" max="100000" step="1" required placeholder="0"></div>
+          </div>
+          <div class="total"><span>ពងល្អសរុប (គ្រាប់)</span><strong id="producedTotal">0</strong></div>
+        </section>
+        <section class="card"><div class="section-head"><div class="section-icon">⇆</div><h2>ពងទាលក់</h2></div>
+          <div class="fields three">
+            <div class="field"><label for="bundles">ដុំ <span class="unit">(300)</span></label><input id="bundles" type="number" min="0" max="100000" step="1" inputmode="numeric" required value="0"></div>
+            <div class="field"><label for="saleTrays">ផ្លា <span class="unit">(30)</span></label><input id="saleTrays" type="number" min="0" max="100000" step="1" inputmode="numeric" required value="0"></div>
+            <div class="field"><label for="saleLoose">គ្រាប់</label><input id="saleLoose" type="number" min="0" max="100000" step="1" inputmode="numeric" required value="0"></div>
+          </div>
+          <div class="total"><span>លក់ប្រចាំថ្ងៃ (គ្រាប់)</span><strong id="soldTotal">0</strong></div>
+          <div class="spacer"></div><div class="field"><label for="extra">លក់រាយ / បន្ថែម (គ្រាប់)</label><input id="extra" type="number" min="0" max="100000" step="1" inputmode="numeric" required value="0"></div>
+        </section>
+        <section class="card"><div class="section-head"><div class="section-icon">▤</div><h2>ចំណីប្រចាំថ្ងៃ</h2></div>
+          <div class="feed-row"><label for="blue">ចំណីចិនខៀវ (បាវ)</label><input id="blue" type="number" inputmode="decimal" min="0" max="10000" step="0.01" required value="0"></div>
+          <div class="feed-row"><label for="red">ចំណីចិនក្រហម (បាវ)</label><input id="red" type="number" inputmode="decimal" min="0" max="10000" step="0.01" required placeholder="0"></div>
+          <div class="feed-row"><label for="dehues">De Hues (បាវ)</label><input id="dehues" type="number" inputmode="decimal" min="0" max="10000" step="0.01" required value="0"></div>
+          <div class="total"><span>ចំណីសរុប (បាវ)</span><strong id="feedTotal">0</strong></div>
+        </section>
+        <section class="card"><div class="section-head"><div class="section-icon">▦</div><h2>ពងទាសល់ជាក់ស្តែង</h2></div>
+          <div class="field"><label for="remaining">ពងទាសល់ (គ្រាប់)</label><input id="remaining" type="number" min="0" max="1000000" step="1" inputmode="numeric" required placeholder="រាប់សរុប"></div>
+          <div id="formCheck" class="check warn"><span>ស្តុកគណនា</span><strong>—</strong></div>
+          <p id="checkNote" class="note"></p>
+          <div class="divider"></div><div class="field"><label for="note">កំណត់ចំណាំ (មិនចាំបាច់)</label><textarea id="note" maxlength="500" placeholder="បញ្ហា ឬព័ត៌មានបន្ថែម"></textarea></div>
+        </section>
+        <div id="formError" class="error" aria-live="polite"></div>
+        <button id="reviewBtn" type="submit" class="primary submit">ពិនិត្យមុនបញ្ជូន</button>
+      </form>
+      <section id="confirmCard" class="card preview hidden" aria-live="polite"><h2>ផ្ទៀងផ្ទាត់របាយការណ៍</h2><div id="confirmDetails"></div><div class="divider"></div><div class="buttonrow"><button id="cancelPreview" class="secondary" type="button">កែប្រែ</button><button id="submitReport" class="primary" type="button">បញ្ជូនរបាយការណ៍</button></div></section>
+    </div>
+    <aside>
+      <section class="card"><h2>របាយការណ៍ថ្ងៃដែលបានជ្រើស</h2><p class="muted" id="overviewDate"></p><div id="farmOverview"></div></section>
+      <section class="card"><div class="toolbar"><h2>របាយការណ៍ថ្មីៗ</h2><button class="secondary small" data-go="history">មើលទាំងអស់</button></div><div id="recentList" class="reportlist"></div></section>
+    </aside>
+  </main>
+  <main id="historyView" class="layout hidden"><div class="card"><div class="toolbar"><h2>ប្រវត្តិរបាយការណ៍</h2><button id="historyNew" type="button" class="secondary small">បញ្ចូលថ្មី</button></div><div id="historyList" class="reportlist"></div></div><div id="historyDetail" class="card"></div></main>
+  <main id="reviewView" class="layout hidden"><div>
+    <section class="card"><div class="toolbar"><h2>របាយការណ៍រង់ចាំពិនិត្យ</h2><span id="reviewCount" class="state pending"></span></div><p class="muted">សម្រាប់ម្ចាស់កសិដ្ឋាន និងបងប្អូនដែលមានសិទ្ធិអនុម័ត</p><div class="divider"></div><div id="reviewList" class="reportlist"></div></section>
+    <section class="card"><h2>សារ Telegram</h2><p class="muted">Delivery history and safe retries</p><div class="divider"></div><div id="receiptLog"></div></section></div>
+    <section class="card" id="reviewDetail"></section></main>
+  <footer>Duck Farm Report • Reports synchronize to Google Sheets only after approval.</footer>
+</div>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+<script src="./app.js" defer></script>
+</body>
+</html>
