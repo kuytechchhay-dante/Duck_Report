@@ -182,7 +182,7 @@ let liveFeedStock=null;
 let restocks={},restockEditId=null,restockEditVersion=0,restockDraft=null;
 let records={},outbox=[],selectedFarm=1,selectedDate=today,activeRecord=null,mode="employee",draft=null,previewDraft=null,view="form",historyId=null,reviewId=null,toastTimer;
 function locked(r){return r&&!["pending","rejected"].includes(r.status)}
-const ENDPOINT="REPLACE_WITH_NEW_PRODUCTION_EXEC_URL";
+const ENDPOINT="https://script.google.com/macros/s/AKfycbwUoJmyaZuwuKy91LfnFuQ7k_x02-X3QL0Tyz6xZb_eSZ-pMnPL9FwvYE20yNlDpQfjtA/exec";
 async function api(path,params){
   if(!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(ENDPOINT))throw Error("Set the production Apps Script /exec URL in index.html first.");
   let url=ENDPOINT, options={credentials:"omit",redirect:"follow",cache:"no-store"};
