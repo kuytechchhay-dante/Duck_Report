@@ -102,7 +102,7 @@ dialog{width:min(420px,92vw);border:1px solid #d8e0dd;border-radius:18px;padding
   </section></div>
   <aside>
   <section class="card"><div class="section-head"><div class="section-icon">▦</div><h2>ចំណីនៅសល់ / Feed remaining</h2></div>
-    <p id="feedStockSource" class="note">ស្តុកសាកល្បង / Test balance</p>
+    <p id="feedStockSource" class="note">ស្តុកពិត / Actual stock</p>
     <div id="feedStockSummary" aria-live="polite"></div>
     <p class="note">គណនាតែរបាយការណ៍ដែលបានអនុម័ត / Approved reports only.</p>
   </section>
@@ -115,7 +115,7 @@ dialog{width:min(420px,92vw);border:1px solid #d8e0dd;border-radius:18px;padding
     <section class="card"><div class="toolbar"><h2>ចំណីចូលស្តុករង់ចាំពិនិត្យ</h2><span id="restockReviewCount" class="state pending"></span></div><div id="restockReviewList"></div></section>
     <section class="card"><h2>សារ Telegram</h2><p class="muted">Telegram notification history</p><div class="divider"></div><div id="receiptLog"></div></section></div>
     <section class="card" id="reviewDetail"></section></main>
-  <footer>Duck Farm Report • GitHub Pages • Test spreadsheet only.</footer>
+  <footer>Duck Farm Report • GitHub Pages • Farm spreadsheet.</footer>
 </div>
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <dialog id="approvalDialog"><form method="dialog"><h2 id="approvalDialogTitle">លេខសម្ងាត់ / Approval password</h2><p id="approvalDialogNote" class="note"></p><label for="approvalPassword">សូមបញ្ចូលលេខសម្ងាត់</label><input id="approvalPassword" type="password" autocomplete="current-password" required maxlength="256"><div class="buttonrow"><button class="secondary" value="cancel" formnovalidate>បោះបង់ / Cancel</button><button class="primary" value="confirm">បញ្ជាក់ / Confirm</button></div></form></dialog>
@@ -178,11 +178,13 @@ function stampLabel(value){
 function stampOrder(value){const d=parseStamp(value);return d&&Number.isFinite(d.getTime())?d.getTime():0;}
 let today=todayISO(),minDate="2026-12-01",actor="",admin=false,busy=false;
 const statusLabel={pending:"រង់ចាំ",approved:"បានអនុម័ត",rejected:"បានបដិសេធ",corrected:"បានកែប្រែ",syncing:"កំពុងបញ្ចូល",sync_failed:"ត្រូវផ្ទៀងផ្ទាត់"};
+let liveFeedStock=null;
 let restocks={},restockEditId=null,restockEditVersion=0,restockDraft=null;
 let records={},outbox=[],selectedFarm=1,selectedDate=today,activeRecord=null,mode="employee",draft=null,previewDraft=null,view="form",historyId=null,reviewId=null,toastTimer;
 function locked(r){return r&&!["pending","rejected"].includes(r.status)}
-const ENDPOINT="https://script.google.com/macros/s/AKfycbwQjr_DqF2DUaArCFgscWVt97Ok6rxhKqGc-AIgGGXu0eh2yqbniMe-7qB9IMB48xNeMw/exec";
+const ENDPOINT="REPLACE_WITH_NEW_PRODUCTION_EXEC_URL";
 async function api(path,params){
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(ENDPOINT))throw Error("Set the production Apps Script /exec URL in index.html first.");
   let url=ENDPOINT, options={credentials:"omit",redirect:"follow",cache:"no-store"};
   if(path.startsWith("/api/state"))url+="?action=state&_="+Date.now();
   else if(["/api/submit","/api/review","/api/restock_submit","/api/restock_review"].includes(path)){
@@ -193,7 +195,7 @@ async function api(path,params){
   if(!response.ok||data.ok!==true)throw Error(data.error||"Unexpected server response. Deploy the latest backend.");
   return data;
 }
-function activeSession(s){actor=s.actor;admin=s.admin;today=normalizeDate(s.today);minDate=normalizeDate(s.minDate);if(!today||!minDate)throw Error("Backend returned an invalid date. Apps Script today and minDate must use YYYY-MM-DD.");if(minDate>today)throw Error("Start date is after today's date.");records=s.records||{};restocks=s.restocks||{};for(const r of Object.values(records)){r.date=normalizeDate(r.date)||r.date;}for(const r of Object.values(restocks)){if(r.data)r.data.date=normalizeDate(r.data.date)||r.data.date;}outbox=s.outbox||[];$("restockDate").min=minDate;$("restockDate").max=today;if(!normalizeDate($("restockDate").value)||$("restockDate").value>today||$("restockDate").value<minDate)$("restockDate").value=today;$("appShell").classList.remove("hidden");document.querySelector('[data-tab="review"]').classList.toggle("hidden",!admin);$("accountName").textContent="Duck Farm Report";$("reportDate").min=minDate;$("reportDate").max=today;$("todayLarge").textContent=dateLabel(today);$("todayDay").textContent=new Intl.DateTimeFormat("km-KH",{timeZone:"Asia/Phnom_Penh",weekday:"long"}).format(new Date(today+"T12:00:00+07:00"));$("configNotice").textContent="សាកល្បងប៉ុណ្ណោះ — Connected to the test spreadsheet. Anyone with this link can see and submit test reports; approval requires a password."; $("configNotice").classList.remove("hidden");if(!admin&&view==="review")view="form";}
+function activeSession(s){if(s.production!==true)throw Error("Wrong Apps Script deployment: production backend required.");liveFeedStock=s.feedStock||null;actor=s.actor;admin=s.admin;today=normalizeDate(s.today);minDate=normalizeDate(s.minDate);if(!today||!minDate)throw Error("Backend returned an invalid date. Apps Script today and minDate must use YYYY-MM-DD.");if(minDate>today)throw Error("Start date is after today's date.");records=s.records||{};restocks=s.restocks||{};for(const r of Object.values(records)){r.date=normalizeDate(r.date)||r.date;}for(const r of Object.values(restocks)){if(r.data)r.data.date=normalizeDate(r.data.date)||r.data.date;}outbox=s.outbox||[];$("restockDate").min=minDate;$("restockDate").max=today;if(!normalizeDate($("restockDate").value)||$("restockDate").value>today||$("restockDate").value<minDate)$("restockDate").value=today;$("appShell").classList.remove("hidden");document.querySelector('[data-tab="review"]').classList.toggle("hidden",!admin);$("accountName").textContent="Duck Farm Report";$("reportDate").min=minDate;$("reportDate").max=today;$("todayLarge").textContent=dateLabel(today);$("todayDay").textContent=new Intl.DateTimeFormat("km-KH",{timeZone:"Asia/Phnom_Penh",weekday:"long"}).format(new Date(today+"T12:00:00+07:00"));$("configNotice").textContent="Connected to the farm spreadsheet. Anyone with this link can see and submit website reports; approval requires a password."; $("configNotice").classList.remove("hidden");if(!admin&&view==="review")view="form";}
 async function loadState(date){const s=await api("/api/state"+(date?"?date="+encodeURIComponent(date):""));activeSession(s);return s}
 function setBusy(flag){busy=flag;$("busyNote").textContent=flag?"កំពុងដំណើរការ…":"";document.querySelectorAll("button").forEach(b=>{if(flag){b.dataset.beforeBusy=b.disabled?"1":"0";b.disabled=true;}else if(b.dataset.beforeBusy!==undefined){b.disabled=b.dataset.beforeBusy==="1";delete b.dataset.beforeBusy;}})}
 function operationMessage(text){$("operationNotice").textContent=text;$("operationNotice").classList.remove("hidden");}
@@ -239,7 +241,7 @@ async function decide(id,status){const r=records[id];if(!admin||!r||busy)return;
   const dialog=$("approvalDialog"),input=$("approvalPassword");if(dialog.open)return;$("approvalDialogTitle").textContent=status==="rejected"?"លុបសំណើ / Delete pending request":"លេខសម្ងាត់ / Approval password";$("approvalDialogNote").textContent=status==="rejected"?"This pending request will be permanently deleted.":"Enter the password to approve this request.";input.value="";dialog.returnValue="";dialog.showModal();input.focus();
   const password=await new Promise(resolve=>{dialog.addEventListener("close",()=>{const value=dialog.returnValue==="confirm"?input.value:null;input.value="";dialog.returnValue="";resolve(value);},{once:true});});
   if(password===null||!password)return;
-  run(async()=>{const result=await api("/api/review",{id,version:r.version,reviewKey:r.reviewKey||r.createdAt,decision:status,note,password});await loadState(selectedDate);return result;},result=>{refresh();operationMessage((status==="approved"?"Approved in test spreadsheet. ":"Pending request deleted. ")+(status==="approved"?deliveryText(result.delivery):"No Telegram message sent."));toast(status==="approved"?"បានអនុម័ត":"បានលុបសំណើ");},true);
+  run(async()=>{const result=await api("/api/review",{id,version:r.version,reviewKey:r.reviewKey||r.createdAt,decision:status,note,password});await loadState(selectedDate);return result;},result=>{refresh();operationMessage((status==="approved"?"Approved in farm spreadsheet. ":"Pending request deleted. ")+(status==="approved"?deliveryText(result.delivery):"No Telegram message sent."));toast(status==="approved"?"បានអនុម័ត":"បានលុបសំណើ");},true);
 }
 $("todayLarge").textContent=dateLabel(today);$("todayDay").textContent=new Intl.DateTimeFormat("km-KH",{timeZone:"Asia/Phnom_Penh",weekday:"long"}).format(new Date());$("reportDate").max=today;
 $("todayBtn").addEventListener("click",()=>changeSelection(today,selectedFarm));$("reportDate").addEventListener("change",e=>changeSelection(e.target.value,selectedFarm));
@@ -260,27 +262,9 @@ function resetRestock(){
 }
 function restockInfo(d){return '<div class="summaryline"><span>ថ្ងៃ</span><strong>'+esc(dateLabel(d.date))+'</strong></div><div class="summaryline"><span>ឃ្លាំង</span><strong>'+esc(WAREHOUSE_NAMES[d.warehouse])+'</strong></div><div class="summaryline"><span>ប្រភេទចំណី</span><strong>'+esc(FEED_NAMES[d.feedType])+'</strong></div><div class="summaryline"><span>ចំនួនបាវ</span><strong>'+fmt(d.bags)+'</strong></div>'+(d.note?'<p class="muted">'+esc(d.note)+'</p>':'');}
 function restockEntries(){return Object.values(restocks).sort((a,b)=>stampOrder(b.lastUpdated)-stampOrder(a.lastUpdated));}
-// Test ledger begins with zero opening stock. Production must supply verified balances from the original workbook.
-function feedStockBalances(){
-  const balances={shared:{blue:0,red:0,dehues:0},rear:{blue:0,red:0,dehues:0}};
-  for(const r of Object.values(restocks)){
-    const d=r.data;
-    if(r.status==="approved"&&d&&Object.hasOwn(balances,d.warehouse)&&Object.hasOwn(balances[d.warehouse],d.feedType)&&Number.isFinite(Number(d.bags))){
-      balances[d.warehouse][d.feedType]+=Math.round(Number(d.bags)*100);
-    }
-  }
-  for(const r of Object.values(records)){
-    if(r.status!=="approved"||!r.data)continue;
-    const f=Number(r.farm);if(![1,2,3].includes(f))continue;
-    const warehouse=f===3?"rear":"shared";
-    for(const k of ["blue","red","dehues"]){
-      const n=Number(r.data[k]||0);if(Number.isFinite(n))balances[warehouse][k]-=Math.round(n*100);
-    }
-  }
-  return Object.fromEntries(Object.entries(balances).map(([w,feeds])=>[w,Object.fromEntries(Object.entries(feeds).map(([f,n])=>[f,n/100]))]));
-}
 function renderFeedStock(){
-  const stock=feedStockBalances();
+  const stock=liveFeedStock?.balances;
+  if(!stock){$("feedStockSource").textContent="Actual spreadsheet balance unavailable."; $("feedStockSummary").innerHTML='<p class="alert">Check the monthly sheet or refresh. No estimated stock shown.</p>';return;}
   let negative=false,grand=0;
   const html=Object.entries(stock).map(([warehouse,b])=>{
     const total=Math.round(Object.values(b).reduce((a,v)=>a+v,0)*100)/100;grand+=total;
@@ -290,8 +274,8 @@ function renderFeedStock(){
     }).join("");
     return '<div class="feed-stock-group"><h3>'+esc(WAREHOUSE_NAMES[warehouse])+'</h3>'+rows+'<div class="total"><span>សរុបនៅសល់</span><strong class="'+(total<0?'stock-negative':'')+'">'+fmt(total)+' បាវ</strong></div></div>';
   }).join("");
-  $("feedStockSource").textContent="ស្តុកសាកល្បង — Opening stock assumed 0; calculated from approved test records only.";
-  $("feedStockSummary").innerHTML=html+'<div class="total"><span>សរុបទាំងពីរឃ្លាំង</span><strong class="'+(grand<0?'stock-negative':'')+'">'+fmt(grand)+' បាវ</strong></div>'+(negative?'<p class="alert">ស្តុកអវិជ្ជមាន / Negative test balance: opening inventory or restocks are missing.</p>':'');
+  $("feedStockSource").textContent="ស្តុកពិត / Actual spreadsheet balance — "+dateLabel(liveFeedStock.date)+"";
+  $("feedStockSummary").innerHTML=html+'<div class="total"><span>សរុបទាំងពីរឃ្លាំង</span><strong class="'+(grand<0?'stock-negative':'')+'">'+fmt(grand)+' បាវ</strong></div>'+(negative?'<p class="alert">ស្តុកអវិជ្ជមាន / Negative spreadsheet balance: verify stock.</p>':'');
 }
 function renderRestockHistory(){
   renderFeedStock();
