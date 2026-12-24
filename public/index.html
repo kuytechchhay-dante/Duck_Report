@@ -15,6 +15,7 @@
 .login-shell{max-width:460px;margin:28px auto;padding:0 14px}.login-card{padding:24px}.login-card h2{margin-top:0}.login-card .field{margin:20px 0}.login-card button{width:100%;min-height:48px}.accountbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}.accountbar .account-actions{display:flex;gap:8px;align-items:center}.state.syncing{background:#e8eef9;color:#315381}.state.sync_failed{background:var(--dangerbg);color:var(--danger)}.delivery-state{font-size:12px;font-weight:700}.delivery-state.sent{color:#17684d}.delivery-state.failed,.delivery-state.unknown,.delivery-state.not_configured{color:var(--danger)}.wide-note{word-break:break-word}.busy-note{color:var(--muted);font-size:13px}.notice{margin-bottom:12px}.login-card input{width:100%}.accountbar .secondary{white-space:nowrap}
 
 dialog{width:min(420px,92vw);border:1px solid #d8e0dd;border-radius:18px;padding:22px;color:inherit;background:white}dialog::backdrop{background:#0007}dialog input{width:100%;margin:12px 0}dialog .buttonrow{margin-top:12px}
+#restockForm select{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;background:white;color:var(--ink)}#restockForm .field{margin-bottom:12px}#restockForm .total{margin-bottom:12px}.restock-entry{padding:14px 0;border-bottom:1px solid var(--line)}.restock-entry:last-child{border-bottom:0}.restock-entry .buttonrow{margin-top:10px;flex-wrap:wrap}.restock-entry textarea{width:100%;margin-top:8px}.tabs{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -25,6 +26,7 @@ dialog{width:min(420px,92vw);border:1px solid #d8e0dd;border-radius:18px;padding
   <div class="alert hidden notice" id="operationNotice" role="status"></div>
   <nav class="tabs" aria-label="ផ្នែក">
     <button class="tab active" data-tab="form" type="button">បញ្ចូលរបាយការណ៍</button>
+    <button class="tab" data-tab="restock" type="button">ចំណីចូលស្តុក</button>
     <button class="tab" data-tab="history" type="button">ប្រវត្តិរបាយការណ៍</button>
     <button class="tab" data-tab="review" type="button">ពិនិត្យ / Approve <span id="pendingCount"></span></button>
   </nav>
@@ -84,9 +86,25 @@ dialog{width:min(420px,92vw);border:1px solid #d8e0dd;border-radius:18px;padding
       <section class="card"><div class="toolbar"><h2>របាយការណ៍ថ្មីៗ</h2><button class="secondary small" data-go="history">មើលទាំងអស់</button></div><div id="recentList" class="reportlist"></div></section>
     </aside>
   </main>
+<main id="restockView" class="layout hidden">
+  <div><section class="card"><div class="section-head"><div class="section-icon">▤</div><h2>ចំណីចូលស្តុក / Feed restock</h2></div>
+    <form id="restockForm">
+      <p id="restockEditNotice" class="alert hidden"></p>
+      <div class="field"><label for="restockDate">ថ្ងៃចូលស្តុក</label><input id="restockDate" type="date" required></div>
+      <div class="field"><label for="restockWarehouse">ជ្រើសរើសឃ្លាំង</label><select id="restockWarehouse" required><option value="shared">ឃ្លាំងរួម រោងខាងជើង + រោងខាងត្បូង</option><option value="rear">ឃ្លាំងរោងខាងក្រោយ</option></select></div>
+      <div class="field"><label for="restockType">ប្រភេទចំណី</label><select id="restockType" required><option value="blue">ចំណីចិនខៀវ</option><option value="red">ចំណីចិនក្រហម</option><option value="dehues">De Heus</option></select></div>
+      <div class="field"><label for="restockBags">ចំនួន (បាវ)</label><input id="restockBags" type="number" inputmode="numeric" min="1" max="100000" step="1" required placeholder="0"></div>
+      <div class="field"><label for="restockNote">កំណត់ចំណាំ (មិនចាំបាច់)</label><textarea id="restockNote" maxlength="500"></textarea></div>
+      <div class="buttonrow"><button type="button" class="secondary" id="restockReset">បញ្ចូលថ្មី / New</button><button type="submit" class="primary">ពិនិត្យមុនបញ្ជូន</button></div>
+    </form>
+    <section id="restockConfirm" class="hidden"><h3>ផ្ទៀងផ្ទាត់ចំណីចូលស្តុក</h3><div id="restockConfirmDetails"></div><div class="buttonrow"><button id="restockCancel" class="secondary" type="button">កែប្រែ</button><button id="restockSend" class="primary" type="button">បញ្ជូនរបាយការណ៍</button></div></section>
+  </section></div>
+  <aside><section class="card"><h2>ប្រវត្តិចំណីចូលស្តុក</h2><div id="restockHistory"></div></section></aside>
+</main>
   <main id="historyView" class="layout hidden"><div class="card"><div class="toolbar"><h2>ប្រវត្តិរបាយការណ៍</h2><button id="historyNew" type="button" class="secondary small">បញ្ចូលថ្មី</button></div><div id="historyList" class="reportlist"></div></div><div id="historyDetail" class="card"></div></main>
   <main id="reviewView" class="layout hidden"><div>
     <section class="card"><div class="toolbar"><h2>របាយការណ៍រង់ចាំពិនិត្យ</h2><span id="reviewCount" class="state pending"></span></div><p class="muted">ការអនុម័តត្រូវការលេខសម្ងាត់ / Approval requires password.</p><div class="divider"></div><div id="reviewList" class="reportlist"></div></section>
+    <section class="card"><div class="toolbar"><h2>ចំណីចូលស្តុករង់ចាំពិនិត្យ</h2><span id="restockReviewCount" class="state pending"></span></div><div id="restockReviewList"></div></section>
     <section class="card"><h2>សារ Telegram</h2><p class="muted">Telegram notification history</p><div class="divider"></div><div id="receiptLog"></div></section></div>
     <section class="card" id="reviewDetail"></section></main>
   <footer>Duck Farm Report • GitHub Pages • Test spreadsheet only.</footer>
@@ -109,25 +127,26 @@ const prevDate=x=>{const d=new Date(x+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-
 const timestamp=()=>new Date().toISOString();
 const stampLabel=s=>new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Phnom_Penh",dateStyle:"short",timeStyle:"short"}).format(new Date(s));
 const statusLabel={pending:"រង់ចាំ",approved:"បានអនុម័ត",rejected:"បានបដិសេធ",corrected:"បានកែប្រែ",syncing:"កំពុងបញ្ចូល",sync_failed:"ត្រូវផ្ទៀងផ្ទាត់"};
+let restocks={},restockEditId=null,restockEditVersion=0,restockDraft=null;
 let records={},outbox=[],selectedFarm=1,selectedDate=today,activeRecord=null,mode="employee",draft=null,previewDraft=null,view="form",historyId=null,reviewId=null,toastTimer;
 function locked(r){return r&&!["pending","rejected"].includes(r.status)}
 const ENDPOINT="https://script.google.com/macros/s/AKfycbwQjr_DqF2DUaArCFgscWVt97Ok6rxhKqGc-AIgGGXu0eh2yqbniMe-7qB9IMB48xNeMw/exec";
 async function api(path,params){
   let url=ENDPOINT, options={credentials:"omit",redirect:"follow",cache:"no-store"};
   if(path.startsWith("/api/state"))url+="?action=state&_="+Date.now();
-  else if(path==="/api/submit"||path==="/api/review"){
-    options.method="POST";options.headers={"Content-Type":"text/plain;charset=UTF-8"};options.body=JSON.stringify({...params,action:path==="/api/submit"?"submit":"review"});
+  else if(["/api/submit","/api/review","/api/restock_submit","/api/restock_review"].includes(path)){
+    options.method="POST";options.headers={"Content-Type":"text/plain;charset=UTF-8"};options.body=JSON.stringify({...params,action:path.slice(5)});
   }else throw Error("Unsupported action.");
   let response,data;
   try{response=await fetch(url,options);data=await response.json();}catch{throw Error("Cannot connect to Apps Script. Check the deployed /exec URL and refresh. Do not resubmit until you check the report status.");}
   if(!response.ok||data.ok!==true)throw Error(data.error||"Unexpected server response. Deploy the latest backend.");
   return data;
 }
-function activeSession(s){actor=s.actor;admin=s.admin;today=s.today;minDate=s.minDate;records=s.records||{};outbox=s.outbox||[];$("appShell").classList.remove("hidden");document.querySelector('[data-tab="review"]').classList.toggle("hidden",!admin);$("accountName").textContent="Duck Farm Report";$("reportDate").min=minDate;$("reportDate").max=today;$("todayLarge").textContent=dateLabel(today);$("todayDay").textContent=new Intl.DateTimeFormat("km-KH",{timeZone:"Asia/Phnom_Penh",weekday:"long"}).format(new Date(today+"T12:00:00+07:00"));$("configNotice").textContent="សាកល្បងប៉ុណ្ណោះ — Connected to the test spreadsheet. Anyone with this link can see and submit test reports; approval requires a password."; $("configNotice").classList.remove("hidden");if(!admin&&view==="review")view="form";}
+function activeSession(s){actor=s.actor;admin=s.admin;today=s.today;minDate=s.minDate;records=s.records||{};restocks=s.restocks||{};outbox=s.outbox||[];$("restockDate").min=minDate;$("restockDate").max=today;if(!$("restockDate").value)$("restockDate").value=today;$("appShell").classList.remove("hidden");document.querySelector('[data-tab="review"]').classList.toggle("hidden",!admin);$("accountName").textContent="Duck Farm Report";$("reportDate").min=minDate;$("reportDate").max=today;$("todayLarge").textContent=dateLabel(today);$("todayDay").textContent=new Intl.DateTimeFormat("km-KH",{timeZone:"Asia/Phnom_Penh",weekday:"long"}).format(new Date(today+"T12:00:00+07:00"));$("configNotice").textContent="សាកល្បងប៉ុណ្ណោះ — Connected to the test spreadsheet. Anyone with this link can see and submit test reports; approval requires a password."; $("configNotice").classList.remove("hidden");if(!admin&&view==="review")view="form";}
 async function loadState(date){const s=await api("/api/state"+(date?"?date="+encodeURIComponent(date):""));activeSession(s);return s}
 function setBusy(flag){busy=flag;$("busyNote").textContent=flag?"កំពុងដំណើរការ…":"";document.querySelectorAll("button").forEach(b=>{if(flag){b.dataset.beforeBusy=b.disabled?"1":"0";b.disabled=true;}else if(b.dataset.beforeBusy!==undefined){b.disabled=b.dataset.beforeBusy==="1";delete b.dataset.beforeBusy;}})}
 function operationMessage(text){$("operationNotice").textContent=text;$("operationNotice").classList.remove("hidden");}
-function deliveryText(d){if(d?.status==="sent")return "Telegram: sent";return "Telegram: "+(d?.status||"unknown")+" — check notification history.";}
+function deliveryText(d){if(d?.status==="sent")return "Telegram: sent";if(d?.status==="not_requested")return "No Telegram message until approval.";return "Telegram: "+(d?.status||"unknown")+" — check notification history.";}
 async function run(action,after,refreshOnError=false){if(busy)return;setBusy(true);try{const result=await action();setBusy(false);after(result);}catch(e){setBusy(false);operationMessage(e.message);toast(e.message);if(refreshOnError){const n=$("decisionNote")?.value;try{await loadState(selectedDate);refresh();if(n&&$("decisionNote"))$("decisionNote").value=n;}catch{}}}}
 function toast(s){$("toast").textContent=s;$("toast").classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.add("hidden"),3400)}
 function idFor(date,farm){return date.replace(/-/g,"")+"-F"+farm}
@@ -147,7 +166,7 @@ function item(r,selected=false){let c=calc(r.data);return '<button type="button"
 function renderOverview(){$("overviewDate").textContent=dateLabel(selectedDate);$("farmOverview").innerHTML=Object.entries(FARM).map(([k,n])=>{const r=records[idFor(selectedDate,k)];return '<div class="summaryline"><strong>'+n+'</strong>'+(r?statusPill(r.status):'<span class="muted">មិនទាន់បញ្ជូន</span>')+'</div>'}).join("");const rs=sortedRecords().slice(0,3);$("recentList").innerHTML=rs.length?rs.map(r=>item(r)).join(""):'<p class="no-records">មិនទាន់មានរបាយការណ៍</p>';}
 function details(r){const d=r.data,c=calc(d);return '<div class="reportmeta"><strong>'+esc(FARM[r.farm])+'</strong><span class="muted">'+dateLabel(r.date)+'</span></div><div class="summaryline"><span>ពងល្អ / Production</span><strong class="numeric">'+fmt(c.production)+'</strong></div><div class="summaryline"><span>ពងបែក / Broken</span><strong class="numeric">'+fmt(d.broken)+'</strong></div><div class="summaryline"><span>លក់ប្រចាំថ្ងៃ / Sales</span><strong class="numeric">'+fmt(c.sales)+'</strong></div><div class="summaryline"><span>លក់រាយ / Extra</span><strong class="numeric">'+fmt(d.extra)+'</strong></div><div class="summaryline"><span>ចំណីចិនខៀវ</span><strong class="numeric">'+fmt(d.blue)+'</strong></div><div class="summaryline"><span>ចំណីចិនក្រហម</span><strong class="numeric">'+fmt(d.red)+'</strong></div><div class="summaryline"><span>De Hues</span><strong class="numeric">'+fmt(d.dehues)+'</strong></div><div class="summaryline"><span>ពងសល់ជាក់ស្តែង</span><strong class="numeric">'+fmt(d.remaining)+'</strong></div>'+renderCheck(r)+(d.note?'<p class="note">កំណត់ចំណាំ: '+esc(d.note)+'</p>':"")}
 function historyHTML(r){return '<div class="divider"></div><h3>ប្រវត្តិកែប្រែ</h3>'+r.audit.slice().reverse().map(a=>'<div class="historyitem"><strong>'+esc(a.event.toUpperCase())+' · '+esc(a.actor)+' · v'+a.version+'</strong><div class="muted">'+stampLabel(a.at)+'</div><div class="muted">ពង '+fmt(calc(a.data).production)+' · លក់ '+fmt(calc(a.data).sales)+' · សល់ '+fmt(a.data.remaining)+(a.note?' · '+esc(a.note):"")+' · Telegram: '+esc(a.delivery||'')+'</div></div>').join("")}
-function showView(v){if(v==="review"&&!admin)return;view=v;document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===v));["form","history","review"].forEach(t=>$(t+"View").classList.toggle("hidden",t!==v));if(v==="form"){renderOverview()}else if(v==="history"){renderHistory()}else renderReview();window.scrollTo(0,0)}
+function showView(v){if(v==="review"&&!admin)return;view=v;document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===v));["form","history","restock","review"].forEach(t=>$(t+"View").classList.toggle("hidden",t!==v));if(v==="form"){renderOverview()}else if(v==="history"){renderHistory()}else if(v==="restock"){renderRestockHistory()}else{renderReview();renderRestockReview()};window.scrollTo(0,0)}
 function renderHistory(){const rs=sortedRecords();if(!rs.some(r=>r.id===historyId))historyId=rs[0]?.id||null;$("historyList").innerHTML=rs.length?rs.map(r=>item(r,r.id===historyId)).join(""):'<p class="no-records">មិនទាន់មានរបាយការណ៍</p>';let r=records[historyId];$("historyDetail").innerHTML=r?'<h2>ID: '+esc(r.id)+'</h2>'+statusPill(r.status)+details(r)+(!locked(r)?'<button class="primary submit" data-edit="'+esc(r.id)+'">កែប្រែរបាយការណ៍</button>':"")+historyHTML(r)+'<div class="divider"></div><h3>សារ Telegram</h3><pre class="receipt">'+esc(outbox.find(m=>m.id===r.id)?.text||"See revision history")+"</pre>":'<h2>ជ្រើសរើសរបាយការណ៍</h2><p class="muted">Select a report to view details and history.</p>'}
 function renderReview(){
   if(!admin)return;
@@ -163,7 +182,7 @@ function renderReview(){
   $("reviewDetail").innerHTML=detail;
   $("receiptLog").innerHTML=outbox.length?outbox.slice(0,20).map(m=>'<div class="historyitem"><strong>'+esc(m.event.toUpperCase())+' · '+esc(m.id)+'</strong><p class="delivery-state '+esc(m.delivery)+'">Telegram: '+esc(m.delivery)+(m.detail?' · '+esc(m.detail):'')+'</p><pre class="receipt">'+esc(m.text)+'</pre>'+'</div>').join(""):'<p class="no-records">មិនទាន់មានសារ</p>';
 }
-function refresh(){const count=Object.values(records).filter(r=>["pending","syncing","sync_failed"].includes(r.status)).length;$("pendingCount").textContent=count?'('+count+')':"";renderOverview();if(view==="history")renderHistory();if(view==="review")renderReview()}
+function refresh(){const count=Object.values(records).filter(r=>["pending","syncing","sync_failed"].includes(r.status)).length+Object.values(restocks).filter(r=>r.status==="pending").length;$("pendingCount").textContent=count?'('+count+')':"";renderOverview();if(view==="history")renderHistory();if(view==="restock")renderRestockHistory();if(view==="review"){renderReview();renderRestockReview()}}
 function editRecord(id,owner){let r=records[id];if(!r)return;if(locked(r))return;selectedDate=r.date;selectedFarm=r.farm;mode=owner?"owner":"employee";syncSelection();showView("form");toast(owner?"Correction mode":"កែប្រែរបាយការណ៍")}
 async function decide(id,status){const r=records[id];if(!admin||!r||busy)return;let note=($("decisionNote")?.value||"").trim();if(status==="rejected"&&!note){toast("សូមបញ្ចូលមូលហេតុបដិសេធ");$("decisionNote")?.focus();return;}
   const dialog=$("approvalDialog"),input=$("approvalPassword");input.value="";dialog.showModal();input.focus();
@@ -182,6 +201,50 @@ $("cancelPreview").addEventListener("click",()=>{$("reportForm").classList.remov
 $("submitReport").addEventListener("click",()=>{if(!previewDraft||busy)return;const p=previewDraft,old=records[p.id];if(locked(old)){toast("Report already closed.");return;}run(async()=>{const result=await api("/api/submit",{...p,expectedVersion:old?.version||0});await loadState(selectedDate);return result;},result=>{previewDraft=null;loadForm(currentRecord());refresh();showView("form");operationMessage("របាយការណ៍ត្រូវបានរក្សាទុក។ "+deliveryText(result.delivery));toast("បានបញ្ជូនរបាយការណ៍");});});
 document.addEventListener("click",e=>{let b=e.target.closest("button");if(!b)return;if(b.dataset.record){if(view==="review"){reviewId=b.dataset.record;renderReview();if(window.innerWidth<760)$("reviewDetail").scrollIntoView({block:"start"})}else if(view==="history"){historyId=b.dataset.record;renderHistory();if(window.innerWidth<760)$("historyDetail").scrollIntoView({block:"start"})}else{historyId=b.dataset.record;showView("history")}}if(b.dataset.edit)editRecord(b.dataset.edit,false);if(b.dataset.ownerEdit)editRecord(b.dataset.ownerEdit,true);if(b.dataset.approve)decide(b.dataset.approve,"approved");if(b.dataset.reject)decide(b.dataset.reject,"rejected");if(b.dataset.retry&&admin)run(async()=>{const result=await api("/api/telegram/retry",{eventId:b.dataset.retry});await loadState(selectedDate);return result;},result=>{renderReview();operationMessage(deliveryText(result.delivery));},true)});
 $("reloadReports").addEventListener("click",()=>run(()=>loadState(selectedDate),()=>{syncSelection();refresh();toast("Updated");}));
+
+const WAREHOUSE_NAMES={shared:"ឃ្លាំងរួម រោងខាងជើង + រោងខាងត្បូង",rear:"ឃ្លាំងរោងខាងក្រោយ"};
+const FEED_NAMES={blue:"ចំណីចិនខៀវ",red:"ចំណីចិនក្រហម",dehues:"De Heus"};
+function resetRestock(){
+  restockEditId=null;restockEditVersion=0;restockDraft=null;$("restockForm").reset();$("restockDate").value=today;$("restockEditNotice").classList.add("hidden");$("restockForm").classList.remove("hidden");$("restockConfirm").classList.add("hidden");
+}
+function restockInfo(d){return '<div class="summaryline"><span>ថ្ងៃ</span><strong>'+esc(dateLabel(d.date))+'</strong></div><div class="summaryline"><span>ឃ្លាំង</span><strong>'+esc(WAREHOUSE_NAMES[d.warehouse])+'</strong></div><div class="summaryline"><span>ប្រភេទចំណី</span><strong>'+esc(FEED_NAMES[d.feedType])+'</strong></div><div class="summaryline"><span>ចំនួនបាវ</span><strong>'+fmt(d.bags)+'</strong></div>'+(d.note?'<p class="muted">'+esc(d.note)+'</p>':'');}
+function restockEntries(){return Object.values(restocks).sort((a,b)=>b.lastUpdated.localeCompare(a.lastUpdated));}
+function renderRestockHistory(){
+  $("restockHistory").innerHTML=restockEntries().map(r=>{
+    const d=r.data;return '<div class="restock-entry"><div class="reportmeta"><strong>'+esc(FEED_NAMES[d.feedType])+' · '+fmt(d.bags)+' បាវ</strong>'+statusPill(r.status)+'</div><div class="muted">'+esc(dateLabel(d.date))+' · '+esc(WAREHOUSE_NAMES[d.warehouse])+'</div>'+(r.decisionNote?'<p class="muted">'+esc(r.decisionNote)+'</p>':'')+(r.status!=="approved"?'<div class="buttonrow"><button type="button" class="secondary small" data-restock-edit="'+esc(r.id)+'">កែប្រែ / Edit</button></div>':'')+'</div>';
+  }).join("")||'<p class="no-records">មិនទាន់មានចំណីចូលស្តុក</p>';
+}
+function renderRestockReview(){
+  const rs=restockEntries().filter(r=>r.status==="pending");$("restockReviewCount").textContent=rs.length+" open";
+  $("restockReviewList").innerHTML=rs.map(r=>'<div class="restock-entry">'+restockInfo(r.data)+'<label for="note-'+esc(r.id)+'">មតិយោបល់ (មិនចាំបាច់)</label><textarea maxlength="500" id="note-'+esc(r.id)+'"></textarea><div class="buttonrow"><button type="button" class="secondary" data-restock-edit="'+esc(r.id)+'">កែប្រែ</button><button type="button" class="secondary danger" data-restock-reject="'+esc(r.id)+'">បដិសេធ</button><button type="button" class="primary" data-restock-approve="'+esc(r.id)+'">អនុម័ត</button></div></div>').join("")||'<p class="no-records">មិនមានចំណីចូលស្តុករង់ចាំ</p>';
+}
+function editRestock(id){
+  const r=restocks[id];if(!r||r.status==="approved"||busy)return;const d=r.data;
+  restockEditId=id;restockEditVersion=r.version;restockDraft=null;
+  $("restockDate").value=d.date;$("restockWarehouse").value=d.warehouse;$("restockType").value=d.feedType;$("restockBags").value=d.bags;$("restockNote").value=d.note;
+  $("restockForm").classList.remove("hidden");$("restockConfirm").classList.add("hidden");$("restockEditNotice").textContent="កំពុងកែប្រែ / Editing existing restock";$("restockEditNotice").classList.remove("hidden");showView("restock");
+}
+async function reviewRestock(id,decision){
+  const r=restocks[id];if(!r||r.status!=="pending"||busy||!admin)return;
+  const note=($("note-"+id)?.value||"").trim();if(decision==="rejected"&&!note){toast("Enter a rejection reason.");return;}
+  const dialog=$("approvalDialog"),input=$("approvalPassword");if(dialog.open)return;input.value="";dialog.returnValue="";dialog.showModal();input.focus();
+  const password=await new Promise(resolve=>dialog.addEventListener("close",()=>{const value=dialog.returnValue==="confirm"?input.value:null;input.value="";dialog.returnValue="";resolve(value);},{once:true}));
+  if(!password)return;
+  run(async()=>{const result=await api("/api/restock_review",{id,version:r.version,decision,note,password});await loadState(selectedDate);return result;},result=>{refresh();operationMessage((decision==="approved"?"Restock approved. ":"Restock rejected. ")+deliveryText(result.delivery));toast(decision==="approved"?"បានអនុម័ត":"បានបដិសេធ");},true);
+}
+
+$("restockReset").addEventListener("click",()=>{if(!busy)resetRestock()});
+$("restockForm").addEventListener("submit",e=>{
+  e.preventDefault();if(busy)return;
+  const date=$("restockDate").value,bags=Number($("restockBags").value);
+  if(!date||date<minDate||date>today||!Number.isInteger(bags)||bags<1||bags>100000){toast("Please check date and bags.");return;}
+  const id=restockEditId||restockDraft?.id||"R-"+crypto.randomUUID();restockDraft={id,expectedVersion:restockEditVersion,date,warehouse:$("restockWarehouse").value,feedType:$("restockType").value,bags,note:$("restockNote").value.trim()};
+  $("restockConfirmDetails").innerHTML=restockInfo(restockDraft);$("restockForm").classList.add("hidden");$("restockConfirm").classList.remove("hidden");
+});
+$("restockCancel").addEventListener("click",()=>{$("restockForm").classList.remove("hidden");$("restockConfirm").classList.add("hidden")});
+$("restockSend").addEventListener("click",()=>{if(!restockDraft||busy)return;run(async()=>{const result=await api("/api/restock_submit",restockDraft);await loadState(selectedDate);return result;},result=>{resetRestock();refresh();operationMessage("Restock saved for approval. No Telegram message yet.");toast("បានបញ្ជូនរបាយការណ៍");},true)});
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.restockEdit)editRestock(b.dataset.restockEdit);if(b.dataset.restockApprove)reviewRestock(b.dataset.restockApprove,"approved");if(b.dataset.restockReject)reviewRestock(b.dataset.restockReject,"rejected")});
+
 (async()=>{setBusy(true);try{await loadState();selectedDate=today;setBusy(false);syncSelection();refresh();showView("form");}catch(e){setBusy(false);operationMessage("Unable to connect to backend: "+e.message);}})();
 
 document
