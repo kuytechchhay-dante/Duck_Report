@@ -16,6 +16,7 @@
 
 dialog{width:min(420px,92vw);border:1px solid #d8e0dd;border-radius:18px;padding:22px;color:inherit;background:white}dialog::backdrop{background:#0007}dialog input{width:100%;margin:12px 0}dialog .buttonrow{margin-top:12px}
 #restockForm select{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;background:white;color:var(--ink)}#restockForm .field{margin-bottom:12px}#restockForm .total{margin-bottom:12px}.restock-entry{padding:14px 0;border-bottom:1px solid var(--line)}.restock-entry:last-child{border-bottom:0}.restock-entry .buttonrow{margin-top:10px;flex-wrap:wrap}.restock-entry textarea{width:100%;margin-top:8px}.tabs{flex-wrap:wrap}
+ .feed-stock-group{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}.feed-stock-group .summaryline{gap:8px}.feed-stock-group .total{margin-top:10px}.stock-negative{color:#a33b32}.feed-stock-group h3{margin:0 0 6px;font-size:16px}
 </style>
 </head>
 <body>
@@ -99,7 +100,14 @@ dialog{width:min(420px,92vw);border:1px solid #d8e0dd;border-radius:18px;padding
     </form>
     <section id="restockConfirm" class="hidden"><h3>ផ្ទៀងផ្ទាត់ចំណីចូលស្តុក</h3><div id="restockConfirmDetails"></div><div class="buttonrow"><button id="restockCancel" class="secondary" type="button">កែប្រែ</button><button id="restockSend" class="primary" type="button">បញ្ជូនរបាយការណ៍</button></div></section>
   </section></div>
-  <aside><section class="card"><h2>ប្រវត្តិចំណីចូលស្តុក</h2><div id="restockHistory"></div></section></aside>
+  <aside>
+  <section class="card"><div class="section-head"><div class="section-icon">▦</div><h2>ចំណីនៅសល់ / Feed remaining</h2></div>
+    <p id="feedStockSource" class="note">ស្តុកសាកល្បង / Test balance</p>
+    <div id="feedStockSummary" aria-live="polite"></div>
+    <p class="note">គណនាតែរបាយការណ៍ដែលបានអនុម័ត / Approved reports only.</p>
+  </section>
+  <section class="card"><h2>ប្រវត្តិចំណីចូលស្តុក</h2><div id="restockHistory"></div></section>
+</aside>
 </main>
   <main id="historyView" class="layout hidden"><div class="card"><div class="toolbar"><h2>ប្រវត្តិរបាយការណ៍</h2><button id="historyNew" type="button" class="secondary small">បញ្ចូលថ្មី</button></div><div id="historyList" class="reportlist"></div></div><div id="historyDetail" class="card"></div></main>
   <main id="reviewView" class="layout hidden"><div>
@@ -209,7 +217,41 @@ function resetRestock(){
 }
 function restockInfo(d){return '<div class="summaryline"><span>ថ្ងៃ</span><strong>'+esc(dateLabel(d.date))+'</strong></div><div class="summaryline"><span>ឃ្លាំង</span><strong>'+esc(WAREHOUSE_NAMES[d.warehouse])+'</strong></div><div class="summaryline"><span>ប្រភេទចំណី</span><strong>'+esc(FEED_NAMES[d.feedType])+'</strong></div><div class="summaryline"><span>ចំនួនបាវ</span><strong>'+fmt(d.bags)+'</strong></div>'+(d.note?'<p class="muted">'+esc(d.note)+'</p>':'');}
 function restockEntries(){return Object.values(restocks).sort((a,b)=>b.lastUpdated.localeCompare(a.lastUpdated));}
+// Test ledger begins with zero opening stock. Production must supply verified balances from the original workbook.
+function feedStockBalances(){
+  const balances={shared:{blue:0,red:0,dehues:0},rear:{blue:0,red:0,dehues:0}};
+  for(const r of Object.values(restocks)){
+    const d=r.data;
+    if(r.status==="approved"&&d&&Object.hasOwn(balances,d.warehouse)&&Object.hasOwn(balances[d.warehouse],d.feedType)&&Number.isFinite(Number(d.bags))){
+      balances[d.warehouse][d.feedType]+=Math.round(Number(d.bags)*100);
+    }
+  }
+  for(const r of Object.values(records)){
+    if(r.status!=="approved"||!r.data)continue;
+    const f=Number(r.farm);if(![1,2,3].includes(f))continue;
+    const warehouse=f===3?"rear":"shared";
+    for(const k of ["blue","red","dehues"]){
+      const n=Number(r.data[k]||0);if(Number.isFinite(n))balances[warehouse][k]-=Math.round(n*100);
+    }
+  }
+  return Object.fromEntries(Object.entries(balances).map(([w,feeds])=>[w,Object.fromEntries(Object.entries(feeds).map(([f,n])=>[f,n/100]))]));
+}
+function renderFeedStock(){
+  const stock=feedStockBalances();
+  let negative=false,grand=0;
+  const html=Object.entries(stock).map(([warehouse,b])=>{
+    const total=Math.round(Object.values(b).reduce((a,v)=>a+v,0)*100)/100;grand+=total;
+    const rows=Object.entries(b).map(([type,bags])=>{
+      if(bags<0)negative=true;
+      return '<div class="summaryline"><span>'+esc(FEED_NAMES[type])+'</span><strong class="'+(bags<0?'stock-negative':'')+'">'+fmt(bags)+' បាវ</strong></div>';
+    }).join("");
+    return '<div class="feed-stock-group"><h3>'+esc(WAREHOUSE_NAMES[warehouse])+'</h3>'+rows+'<div class="total"><span>សរុបនៅសល់</span><strong class="'+(total<0?'stock-negative':'')+'">'+fmt(total)+' បាវ</strong></div></div>';
+  }).join("");
+  $("feedStockSource").textContent="ស្តុកសាកល្បង — Opening stock assumed 0; calculated from approved test records only.";
+  $("feedStockSummary").innerHTML=html+'<div class="total"><span>សរុបទាំងពីរឃ្លាំង</span><strong class="'+(grand<0?'stock-negative':'')+'">'+fmt(grand)+' បាវ</strong></div>'+(negative?'<p class="alert">ស្តុកអវិជ្ជមាន / Negative test balance: opening inventory or restocks are missing.</p>':'');
+}
 function renderRestockHistory(){
+  renderFeedStock();
   $("restockHistory").innerHTML=restockEntries().map(r=>{
     const d=r.data;return '<div class="restock-entry"><div class="reportmeta"><strong>'+esc(FEED_NAMES[d.feedType])+' · '+fmt(d.bags)+' បាវ</strong>'+statusPill(r.status)+'</div><div class="muted">'+esc(dateLabel(d.date))+' · '+esc(WAREHOUSE_NAMES[d.warehouse])+'</div>'+(r.decisionNote?'<p class="muted">'+esc(r.decisionNote)+'</p>':'')+(r.status!=="approved"?'<div class="buttonrow"><button type="button" class="secondary small" data-restock-edit="'+esc(r.id)+'">កែប្រែ / Edit</button></div>':'')+'</div>';
   }).join("")||'<p class="no-records">មិនទាន់មានចំណីចូលស្តុក</p>';
