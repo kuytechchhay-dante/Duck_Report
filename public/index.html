@@ -128,12 +128,55 @@ const defaults={trays:"",loose:"",broken:"",bundles:"0",saleTrays:"0",saleLoose:
 const $=id=>document.getElementById(id);
 const fmt=n=>Number(n).toLocaleString("en-US",{maximumFractionDigits:2});
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const todayISO=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Phnom_Penh",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-let today=todayISO(),minDate="2026-12-01",actor="",admin=false,busy=false;
-const dateLabel=x=>x.split("-").reverse().join("/");
-const prevDate=x=>{const d=new Date(x+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10)};
+// Keep all report dates in ISO format internally; only format for display.
+const CAMBODIA_ZONE="Asia/Phnom_Penh";
+function normalizeDate(value){
+  if(typeof value!=="string")return "";
+  const s=value.trim();
+  const iso=s.match(/^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/);
+  const dmy=s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
+  const date=iso?iso[1]+"-"+iso[2]+"-"+iso[3]:dmy?dmy[3]+"-"+dmy[2].padStart(2,"0")+"-"+dmy[1].padStart(2,"0"):"";
+  if(!date)return "";
+  const parsed=new Date(date+"T12:00:00Z");
+  return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===date?date:"";
+}
+function todayISO(){
+  const parts=new Intl.DateTimeFormat("en-GB",{timeZone:CAMBODIA_ZONE,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+  const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+  return p.year+"-"+p.month+"-"+p.day;
+}
+function dateLabel(value){const date=normalizeDate(value);return date?date.split("-").reverse().join("-"):"—";}
+function prevDate(value){
+  const date=normalizeDate(value);if(!date)return "";
+  const d=new Date(date+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-1);
+  return d.toISOString().slice(0,10);
+}
 const timestamp=()=>new Date().toISOString();
-const stampLabel=s=>new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Phnom_Penh",dateStyle:"short",timeStyle:"short"}).format(new Date(s));
+function parseStamp(value){
+  if(typeof value==="number"&&Number.isFinite(value))return new Date(value);
+  if(typeof value!=="string"||!value.trim())return null;
+  const s=value.trim();
+  // ISO timestamps with an explicit offset/UTC are unambiguous.
+  if(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)){
+    const d=new Date(s.match(/(?:Z|[+-]\d{2}:?\d{2})$/i)?s:s+"+07:00");
+    return Number.isFinite(d.getTime())?d:null;
+  }
+  const m=s.match(/^(\d{1,2}[\/-]\d{1,2}[\/-]\d{4}|\d{4}-\d{2}-\d{2})(?:[ ,]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?)?$/i);
+  if(!m)return null;
+  const date=normalizeDate(m[1]);if(!date)return null;
+  let hour=Number(m[2]||0),minute=Number(m[3]||0),second=Number(m[4]||0);
+  if(m[5]){if(hour<1||hour>12)return null;hour=hour%12+(m[5].toUpperCase()==="PM"?12:0);}
+  if(hour>23||minute>59||second>59)return null;
+  return new Date(date+"T"+[hour,minute,second].map(n=>String(n).padStart(2,"0")).join(":")+"+07:00");
+}
+function stampLabel(value){
+  const d=parseStamp(value);if(!d||!Number.isFinite(d.getTime()))return "—";
+  const parts=new Intl.DateTimeFormat("en-GB",{timeZone:CAMBODIA_ZONE,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(d);
+  const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+  return p.day+"-"+p.month+"-"+p.year+" "+p.hour+":"+p.minute;
+}
+function stampOrder(value){const d=parseStamp(value);return d&&Number.isFinite(d.getTime())?d.getTime():0;}
+let today=todayISO(),minDate="2026-12-01",actor="",admin=false,busy=false;
 const statusLabel={pending:"រង់ចាំ",approved:"បានអនុម័ត",rejected:"បានបដិសេធ",corrected:"បានកែប្រែ",syncing:"កំពុងបញ្ចូល",sync_failed:"ត្រូវផ្ទៀងផ្ទាត់"};
 let restocks={},restockEditId=null,restockEditVersion=0,restockDraft=null;
 let records={},outbox=[],selectedFarm=1,selectedDate=today,activeRecord=null,mode="employee",draft=null,previewDraft=null,view="form",historyId=null,reviewId=null,toastTimer;
@@ -150,14 +193,14 @@ async function api(path,params){
   if(!response.ok||data.ok!==true)throw Error(data.error||"Unexpected server response. Deploy the latest backend.");
   return data;
 }
-function activeSession(s){actor=s.actor;admin=s.admin;today=s.today;minDate=s.minDate;records=s.records||{};restocks=s.restocks||{};outbox=s.outbox||[];$("restockDate").min=minDate;$("restockDate").max=today;if(!$("restockDate").value)$("restockDate").value=today;$("appShell").classList.remove("hidden");document.querySelector('[data-tab="review"]').classList.toggle("hidden",!admin);$("accountName").textContent="Duck Farm Report";$("reportDate").min=minDate;$("reportDate").max=today;$("todayLarge").textContent=dateLabel(today);$("todayDay").textContent=new Intl.DateTimeFormat("km-KH",{timeZone:"Asia/Phnom_Penh",weekday:"long"}).format(new Date(today+"T12:00:00+07:00"));$("configNotice").textContent="សាកល្បងប៉ុណ្ណោះ — Connected to the test spreadsheet. Anyone with this link can see and submit test reports; approval requires a password."; $("configNotice").classList.remove("hidden");if(!admin&&view==="review")view="form";}
+function activeSession(s){actor=s.actor;admin=s.admin;today=normalizeDate(s.today);minDate=normalizeDate(s.minDate);if(!today||!minDate)throw Error("Backend returned an invalid date. Apps Script today and minDate must use YYYY-MM-DD.");if(minDate>today)throw Error("Start date is after today's date.");records=s.records||{};restocks=s.restocks||{};for(const r of Object.values(records)){r.date=normalizeDate(r.date)||r.date;}for(const r of Object.values(restocks)){if(r.data)r.data.date=normalizeDate(r.data.date)||r.data.date;}outbox=s.outbox||[];$("restockDate").min=minDate;$("restockDate").max=today;if(!normalizeDate($("restockDate").value)||$("restockDate").value>today||$("restockDate").value<minDate)$("restockDate").value=today;$("appShell").classList.remove("hidden");document.querySelector('[data-tab="review"]').classList.toggle("hidden",!admin);$("accountName").textContent="Duck Farm Report";$("reportDate").min=minDate;$("reportDate").max=today;$("todayLarge").textContent=dateLabel(today);$("todayDay").textContent=new Intl.DateTimeFormat("km-KH",{timeZone:"Asia/Phnom_Penh",weekday:"long"}).format(new Date(today+"T12:00:00+07:00"));$("configNotice").textContent="សាកល្បងប៉ុណ្ណោះ — Connected to the test spreadsheet. Anyone with this link can see and submit test reports; approval requires a password."; $("configNotice").classList.remove("hidden");if(!admin&&view==="review")view="form";}
 async function loadState(date){const s=await api("/api/state"+(date?"?date="+encodeURIComponent(date):""));activeSession(s);return s}
 function setBusy(flag){busy=flag;$("busyNote").textContent=flag?"កំពុងដំណើរការ…":"";document.querySelectorAll("button").forEach(b=>{if(flag){b.dataset.beforeBusy=b.disabled?"1":"0";b.disabled=true;}else if(b.dataset.beforeBusy!==undefined){b.disabled=b.dataset.beforeBusy==="1";delete b.dataset.beforeBusy;}})}
 function operationMessage(text){$("operationNotice").textContent=text;$("operationNotice").classList.remove("hidden");}
 function deliveryText(d){if(d?.status==="sent")return "Telegram: sent";if(d?.status==="not_requested")return "No Telegram message until approval.";return "Telegram: "+(d?.status||"unknown")+" — check notification history.";}
 async function run(action,after,refreshOnError=false){if(busy)return;setBusy(true);try{const result=await action();setBusy(false);after(result);}catch(e){setBusy(false);operationMessage(e.message);toast(e.message);if(refreshOnError){const n=$("decisionNote")?.value;try{await loadState(selectedDate);refresh();if(n&&$("decisionNote"))$("decisionNote").value=n;}catch{}}}}
 function toast(s){$("toast").textContent=s;$("toast").classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.add("hidden"),3400)}
-function idFor(date,farm){return date.replace(/-/g,"")+"-F"+farm}
+function idFor(date,farm){const iso=normalizeDate(date);return iso?iso.replace(/-/g,"")+"-F"+farm:""}
 function calc(d){return {production:Number(d.trays||0)*30+Number(d.loose||0),sales:Number(d.bundles||0)*300+Number(d.saleTrays||0)*30+Number(d.saleLoose||0),feed:Number(d.blue||0)+Number(d.red||0)+Number(d.dehues||0)}}
 function dataFromForm(){let d={};for(let k of keys)d[k]=k==="note"?$(k).value.trim():Number($(k).value);return d}
 function previousStock(date,farm){const prior=records[idFor(prevDate(date),farm)];return prior?.status==="approved"?{value:Number(prior.data.remaining),source:"Previous day's approved physical count"}:null}
@@ -168,8 +211,8 @@ function statusPill(s){return '<span class="state '+s+'">'+(statusLabel[s]||s)+'
 function currentRecord(){return records[idFor(selectedDate,selectedFarm)]||null}
 function loadForm(r){let d=r?r.data:defaults;keys.forEach(k=>$(k).value=d[k]??defaults[k]);activeRecord=r?r.id:null;previewDraft=null;draft=null;$("confirmCard").classList.add("hidden");$("reportForm").classList.remove("hidden");$("formError").textContent="";const isLocked=locked(r);keys.forEach(k=>$(k).disabled=!!isLocked);$("reviewBtn").disabled=!!isLocked;$("reviewBtn").textContent=r?"ពិនិត្យការកែប្រែ":"ពិនិត្យមុនបញ្ជូន";const e=$("existingInfo");if(r){e.classList.remove("hidden");e.textContent=isLocked?"របាយការណ៍នេះបានបិទ។ សូមទាក់ទងម្ចាស់កសិដ្ឋាន។":"របាយការណ៍មានរួចហើយ។ អ្នកអាចកែប្រែ រួចបញ្ជូនម្តងទៀត។"}else e.classList.add("hidden");updateTotals();renderOverview()}
 function syncSelection(reset=true){$("reportDate").value=selectedDate;$("todayBtn").classList.toggle("active",selectedDate===today);$("selectedDate").textContent="ថ្ងៃរបាយការណ៍៖ "+dateLabel(selectedDate);document.querySelectorAll("[data-farm]").forEach(b=>b.classList.toggle("active",Number(b.dataset.farm)===selectedFarm));if(reset)loadForm(currentRecord());}
-function changeSelection(date,farm){if(busy||date>today||date<minDate||!date){$("reportDate").value=selectedDate;toast("សូមជ្រើសថ្ងៃត្រឹមត្រូវ");return;}if(date===selectedDate){selectedFarm=farm;syncSelection();return;}run(()=>loadState(date),()=>{selectedDate=date;selectedFarm=farm;mode="employee";syncSelection();refresh()})}
-function sortedRecords(){return Object.values(records).sort((a,b)=>b.lastUpdated.localeCompare(a.lastUpdated))}
+function changeSelection(date,farm){date=normalizeDate(date);if(busy||date>today||date<minDate||!date){$("reportDate").value=selectedDate;toast("សូមជ្រើសថ្ងៃត្រឹមត្រូវ");return;}if(date===selectedDate){selectedFarm=farm;syncSelection();return;}run(()=>loadState(date),()=>{selectedDate=date;selectedFarm=farm;mode="employee";syncSelection();refresh()})}
+function sortedRecords(){return Object.values(records).sort((a,b)=>stampOrder(b.lastUpdated)-stampOrder(a.lastUpdated))}
 function item(r,selected=false){let c=calc(r.data);return '<button type="button" class="reportitem '+(selected?"active":"")+'" data-record="'+esc(r.id)+'"><div class="reportmeta"><strong>'+esc(FARM[r.farm])+'</strong>'+statusPill(r.status)+'</div><div class="reportnumbers">'+dateLabel(r.date)+' · ពង '+fmt(c.production)+' · សល់ '+fmt(r.data.remaining)+'</div></button>'}
 function renderOverview(){$("overviewDate").textContent=dateLabel(selectedDate);$("farmOverview").innerHTML=Object.entries(FARM).map(([k,n])=>{const r=records[idFor(selectedDate,k)];return '<div class="summaryline"><strong>'+n+'</strong>'+(r?statusPill(r.status):'<span class="muted">មិនទាន់បញ្ជូន</span>')+'</div>'}).join("");const rs=sortedRecords().slice(0,3);$("recentList").innerHTML=rs.length?rs.map(r=>item(r)).join(""):'<p class="no-records">មិនទាន់មានរបាយការណ៍</p>';}
 function details(r){const d=r.data,c=calc(d);return '<div class="reportmeta"><strong>'+esc(FARM[r.farm])+'</strong><span class="muted">'+dateLabel(r.date)+'</span></div><div class="summaryline"><span>ពងល្អ / Production</span><strong class="numeric">'+fmt(c.production)+'</strong></div><div class="summaryline"><span>ពងបែក / Broken</span><strong class="numeric">'+fmt(d.broken)+'</strong></div><div class="summaryline"><span>លក់ប្រចាំថ្ងៃ / Sales</span><strong class="numeric">'+fmt(c.sales)+'</strong></div><div class="summaryline"><span>លក់រាយ / Extra</span><strong class="numeric">'+fmt(d.extra)+'</strong></div><div class="summaryline"><span>ចំណីចិនខៀវ</span><strong class="numeric">'+fmt(d.blue)+'</strong></div><div class="summaryline"><span>ចំណីចិនក្រហម</span><strong class="numeric">'+fmt(d.red)+'</strong></div><div class="summaryline"><span>De Hues</span><strong class="numeric">'+fmt(d.dehues)+'</strong></div><div class="summaryline"><span>ពងសល់ជាក់ស្តែង</span><strong class="numeric">'+fmt(d.remaining)+'</strong></div>'+renderCheck(r)+(d.note?'<p class="note">កំណត់ចំណាំ: '+esc(d.note)+'</p>':"")}
@@ -191,7 +234,7 @@ function renderReview(){
   $("receiptLog").innerHTML=outbox.length?outbox.slice(0,20).map(m=>'<div class="historyitem"><strong>'+esc(m.event.toUpperCase())+' · '+esc(m.id)+'</strong><p class="delivery-state '+esc(m.delivery)+'">Telegram: '+esc(m.delivery)+(m.detail?' · '+esc(m.detail):'')+'</p><pre class="receipt">'+esc(m.text)+'</pre>'+'</div>').join(""):'<p class="no-records">មិនទាន់មានសារ</p>';
 }
 function refresh(){const count=Object.values(records).filter(r=>["pending","syncing","sync_failed"].includes(r.status)).length+Object.values(restocks).filter(r=>r.status==="pending").length;$("pendingCount").textContent=count?'('+count+')':"";renderOverview();if(view==="history")renderHistory();if(view==="restock")renderRestockHistory();if(view==="review"){renderReview();renderRestockReview()}}
-function editRecord(id,owner){let r=records[id];if(!r)return;if(locked(r))return;selectedDate=r.date;selectedFarm=r.farm;mode=owner?"owner":"employee";syncSelection();showView("form");toast(owner?"Correction mode":"កែប្រែរបាយការណ៍")}
+function editRecord(id,owner){let r=records[id];if(!r)return;if(locked(r))return;selectedDate=normalizeDate(r.date)||today;selectedFarm=r.farm;mode=owner?"owner":"employee";syncSelection();showView("form");toast(owner?"Correction mode":"កែប្រែរបាយការណ៍")}
 async function decide(id,status){const r=records[id];if(!admin||!r||busy)return;let note=($("decisionNote")?.value||"").trim();if(status==="rejected"&&!note){toast("សូមបញ្ចូលមូលហេតុបដិសេធ");$("decisionNote")?.focus();return;}
   const dialog=$("approvalDialog"),input=$("approvalPassword");input.value="";dialog.showModal();input.focus();
   const password=await new Promise(resolve=>{dialog.addEventListener("close",()=>{const value=dialog.returnValue==="confirm"?input.value:null;input.value="";dialog.returnValue="";resolve(value);},{once:true});});
@@ -216,7 +259,7 @@ function resetRestock(){
   restockEditId=null;restockEditVersion=0;restockDraft=null;$("restockForm").reset();$("restockDate").value=today;$("restockEditNotice").classList.add("hidden");$("restockForm").classList.remove("hidden");$("restockConfirm").classList.add("hidden");
 }
 function restockInfo(d){return '<div class="summaryline"><span>ថ្ងៃ</span><strong>'+esc(dateLabel(d.date))+'</strong></div><div class="summaryline"><span>ឃ្លាំង</span><strong>'+esc(WAREHOUSE_NAMES[d.warehouse])+'</strong></div><div class="summaryline"><span>ប្រភេទចំណី</span><strong>'+esc(FEED_NAMES[d.feedType])+'</strong></div><div class="summaryline"><span>ចំនួនបាវ</span><strong>'+fmt(d.bags)+'</strong></div>'+(d.note?'<p class="muted">'+esc(d.note)+'</p>':'');}
-function restockEntries(){return Object.values(restocks).sort((a,b)=>b.lastUpdated.localeCompare(a.lastUpdated));}
+function restockEntries(){return Object.values(restocks).sort((a,b)=>stampOrder(b.lastUpdated)-stampOrder(a.lastUpdated));}
 // Test ledger begins with zero opening stock. Production must supply verified balances from the original workbook.
 function feedStockBalances(){
   const balances={shared:{blue:0,red:0,dehues:0},rear:{blue:0,red:0,dehues:0}};
@@ -263,7 +306,7 @@ function renderRestockReview(){
 function editRestock(id){
   const r=restocks[id];if(!r||r.status==="approved"||busy)return;const d=r.data;
   restockEditId=id;restockEditVersion=r.version;restockDraft=null;
-  $("restockDate").value=d.date;$("restockWarehouse").value=d.warehouse;$("restockType").value=d.feedType;$("restockBags").value=d.bags;$("restockNote").value=d.note;
+  $("restockDate").value=normalizeDate(d.date)||today;$("restockWarehouse").value=d.warehouse;$("restockType").value=d.feedType;$("restockBags").value=d.bags;$("restockNote").value=d.note;
   $("restockForm").classList.remove("hidden");$("restockConfirm").classList.add("hidden");$("restockEditNotice").textContent="កំពុងកែប្រែ / Editing existing restock";$("restockEditNotice").classList.remove("hidden");showView("restock");
 }
 async function reviewRestock(id,decision){
@@ -278,7 +321,7 @@ async function reviewRestock(id,decision){
 $("restockReset").addEventListener("click",()=>{if(!busy)resetRestock()});
 $("restockForm").addEventListener("submit",e=>{
   e.preventDefault();if(busy)return;
-  const date=$("restockDate").value,bags=Number($("restockBags").value);
+  const date=normalizeDate($("restockDate").value),bags=Number($("restockBags").value);
   if(!date||date<minDate||date>today||!Number.isInteger(bags)||bags<1||bags>100000){toast("Please check date and bags.");return;}
   const id=restockEditId||restockDraft?.id||"R-"+crypto.randomUUID();restockDraft={id,expectedVersion:restockEditVersion,date,warehouse:$("restockWarehouse").value,feedType:$("restockType").value,bags,note:$("restockNote").value.trim()};
   $("restockConfirmDetails").innerHTML=restockInfo(restockDraft);$("restockForm").classList.add("hidden");$("restockConfirm").classList.remove("hidden");
