@@ -118,7 +118,7 @@ dialog{width:min(420px,92vw);border:1px solid #d8e0dd;border-radius:18px;padding
   <footer>Duck Farm Report • GitHub Pages • Test spreadsheet only.</footer>
 </div>
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
-<dialog id="approvalDialog"><form method="dialog"><h2>លេខសម្ងាត់ / Approval password</h2><label for="approvalPassword">សូមបញ្ចូលលេខសម្ងាត់</label><input id="approvalPassword" type="password" autocomplete="current-password" required maxlength="256"><div class="buttonrow"><button class="secondary" value="cancel" formnovalidate>បោះបង់ / Cancel</button><button class="primary" value="confirm">បញ្ជាក់ / Confirm</button></div></form></dialog>
+<dialog id="approvalDialog"><form method="dialog"><h2 id="approvalDialogTitle">លេខសម្ងាត់ / Approval password</h2><p id="approvalDialogNote" class="note"></p><label for="approvalPassword">សូមបញ្ចូលលេខសម្ងាត់</label><input id="approvalPassword" type="password" autocomplete="current-password" required maxlength="256"><div class="buttonrow"><button class="secondary" value="cancel" formnovalidate>បោះបង់ / Cancel</button><button class="primary" value="confirm">បញ្ជាក់ / Confirm</button></div></form></dialog>
 <script>
 
 "use strict";
@@ -226,8 +226,8 @@ function renderReview(){
   const r=records[reviewId];let detail='<h2>ជ្រើសរើសរបាយការណ៍</h2><p class="muted">No pending reports.</p>';
   if(r){
     const errorNote=r.syncError?'<div class="alert wide-note">'+esc(r.syncError)+'</div>':"";
-    const note='<div class="divider"></div><div class="field"><label for="decisionNote">មតិយោបល់ (ការបដិសេធ / លម្អៀង)</label><textarea maxlength="500" id="decisionNote" placeholder="Reason or review note">'+esc(r.decisionNote||"")+'</textarea></div><div class="spacer"></div>';
-    const buttons=r.status==="pending"?'<div class="buttonrow"><button class="secondary" data-owner-edit="'+esc(r.id)+'">កែប្រែ / Edit</button><button class="secondary danger" data-reject="'+esc(r.id)+'">បដិសេធ</button><button class="primary" data-approve="'+esc(r.id)+'">អនុម័ត</button></div>':r.canRetry?'<button class="primary submit" data-approve="'+esc(r.id)+'">Retry same revision / ព្យាយាមម្តងទៀត</button>':'<p class="muted">Synchronization in progress. Refresh in two minutes if interrupted.</p>';
+    const note='<div class="divider"></div><div class="field"><label for="decisionNote">មតិយោបល់ពេលអនុម័ត (លម្អៀង)</label><textarea maxlength="500" id="decisionNote" placeholder="Approval note (if needed)">'+esc(r.decisionNote||"")+'</textarea></div><div class="spacer"></div>';
+    const buttons=r.status==="pending"?'<div class="buttonrow"><button class="secondary" data-owner-edit="'+esc(r.id)+'">កែប្រែ / Edit</button><button class="secondary danger" data-reject="'+esc(r.id)+'">លុប / Reject</button><button class="primary" data-approve="'+esc(r.id)+'">អនុម័ត</button></div>':r.canRetry?'<button class="primary submit" data-approve="'+esc(r.id)+'">Retry same revision / ព្យាយាមម្តងទៀត</button>':'<p class="muted">Synchronization in progress. Refresh in two minutes if interrupted.</p>';
     detail='<h2>ពិនិត្យរបាយការណ៍</h2><div class="tagline"><span class="muted">'+esc(r.id)+' · v'+r.version+'</span>'+statusPill(r.status)+'</div>'+details(r)+errorNote+note+buttons+historyHTML(r);
   }
   $("reviewDetail").innerHTML=detail;
@@ -235,11 +235,11 @@ function renderReview(){
 }
 function refresh(){const count=Object.values(records).filter(r=>["pending","syncing","sync_failed"].includes(r.status)).length+Object.values(restocks).filter(r=>r.status==="pending").length;$("pendingCount").textContent=count?'('+count+')':"";renderOverview();if(view==="history")renderHistory();if(view==="restock")renderRestockHistory();if(view==="review"){renderReview();renderRestockReview()}}
 function editRecord(id,owner){let r=records[id];if(!r)return;if(locked(r))return;selectedDate=normalizeDate(r.date)||today;selectedFarm=r.farm;mode=owner?"owner":"employee";syncSelection();showView("form");toast(owner?"Correction mode":"កែប្រែរបាយការណ៍")}
-async function decide(id,status){const r=records[id];if(!admin||!r||busy)return;let note=($("decisionNote")?.value||"").trim();if(status==="rejected"&&!note){toast("សូមបញ្ចូលមូលហេតុបដិសេធ");$("decisionNote")?.focus();return;}
-  const dialog=$("approvalDialog"),input=$("approvalPassword");input.value="";dialog.showModal();input.focus();
+async function decide(id,status){const r=records[id];if(!admin||!r||busy)return;const note=status==="rejected"?"":($("decisionNote")?.value||"").trim();
+  const dialog=$("approvalDialog"),input=$("approvalPassword");if(dialog.open)return;$("approvalDialogTitle").textContent=status==="rejected"?"លុបសំណើ / Delete pending request":"លេខសម្ងាត់ / Approval password";$("approvalDialogNote").textContent=status==="rejected"?"This pending request will be permanently deleted.":"Enter the password to approve this request.";input.value="";dialog.returnValue="";dialog.showModal();input.focus();
   const password=await new Promise(resolve=>{dialog.addEventListener("close",()=>{const value=dialog.returnValue==="confirm"?input.value:null;input.value="";dialog.returnValue="";resolve(value);},{once:true});});
   if(password===null||!password)return;
-  run(async()=>{const result=await api("/api/review",{id,version:r.version,decision:status,note,password});await loadState(selectedDate);return result;},result=>{refresh();operationMessage((status==="approved"?"Approved in test spreadsheet. ":"Rejected. ")+deliveryText(result.delivery));toast(status==="approved"?"បានអនុម័ត":"បានបដិសេធ");},true);
+  run(async()=>{const result=await api("/api/review",{id,version:r.version,reviewKey:r.reviewKey||r.createdAt,decision:status,note,password});await loadState(selectedDate);return result;},result=>{refresh();operationMessage((status==="approved"?"Approved in test spreadsheet. ":"Pending request deleted. ")+(status==="approved"?deliveryText(result.delivery):"No Telegram message sent."));toast(status==="approved"?"បានអនុម័ត":"បានលុបសំណើ");},true);
 }
 $("todayLarge").textContent=dateLabel(today);$("todayDay").textContent=new Intl.DateTimeFormat("km-KH",{timeZone:"Asia/Phnom_Penh",weekday:"long"}).format(new Date());$("reportDate").max=today;
 $("todayBtn").addEventListener("click",()=>changeSelection(today,selectedFarm));$("reportDate").addEventListener("change",e=>changeSelection(e.target.value,selectedFarm));
@@ -301,7 +301,7 @@ function renderRestockHistory(){
 }
 function renderRestockReview(){
   const rs=restockEntries().filter(r=>r.status==="pending");$("restockReviewCount").textContent=rs.length+" open";
-  $("restockReviewList").innerHTML=rs.map(r=>'<div class="restock-entry">'+restockInfo(r.data)+'<label for="note-'+esc(r.id)+'">មតិយោបល់ (មិនចាំបាច់)</label><textarea maxlength="500" id="note-'+esc(r.id)+'"></textarea><div class="buttonrow"><button type="button" class="secondary" data-restock-edit="'+esc(r.id)+'">កែប្រែ</button><button type="button" class="secondary danger" data-restock-reject="'+esc(r.id)+'">បដិសេធ</button><button type="button" class="primary" data-restock-approve="'+esc(r.id)+'">អនុម័ត</button></div></div>').join("")||'<p class="no-records">មិនមានចំណីចូលស្តុករង់ចាំ</p>';
+  $("restockReviewList").innerHTML=rs.map(r=>'<div class="restock-entry">'+restockInfo(r.data)+'<div class="buttonrow"><button type="button" class="secondary" data-restock-edit="'+esc(r.id)+'">កែប្រែ</button><button type="button" class="secondary danger" data-restock-reject="'+esc(r.id)+'">លុប / Reject</button><button type="button" class="primary" data-restock-approve="'+esc(r.id)+'">អនុម័ត</button></div></div>').join("")||'<p class="no-records">មិនមានចំណីចូលស្តុករង់ចាំ</p>';
 }
 function editRestock(id){
   const r=restocks[id];if(!r||r.status==="approved"||busy)return;const d=r.data;
@@ -311,11 +311,11 @@ function editRestock(id){
 }
 async function reviewRestock(id,decision){
   const r=restocks[id];if(!r||r.status!=="pending"||busy||!admin)return;
-  const note=($("note-"+id)?.value||"").trim();if(decision==="rejected"&&!note){toast("Enter a rejection reason.");return;}
-  const dialog=$("approvalDialog"),input=$("approvalPassword");if(dialog.open)return;input.value="";dialog.returnValue="";dialog.showModal();input.focus();
+  const note="";
+  const dialog=$("approvalDialog"),input=$("approvalPassword");if(dialog.open)return;$("approvalDialogTitle").textContent=decision==="rejected"?"លុបសំណើ / Delete pending restock":"លេខសម្ងាត់ / Approval password";$("approvalDialogNote").textContent=decision==="rejected"?"This pending restock will be permanently deleted.":"Enter the password to approve this restock.";input.value="";dialog.returnValue="";dialog.showModal();input.focus();
   const password=await new Promise(resolve=>dialog.addEventListener("close",()=>{const value=dialog.returnValue==="confirm"?input.value:null;input.value="";dialog.returnValue="";resolve(value);},{once:true}));
   if(!password)return;
-  run(async()=>{const result=await api("/api/restock_review",{id,version:r.version,decision,note,password});await loadState(selectedDate);return result;},result=>{refresh();operationMessage((decision==="approved"?"Restock approved. ":"Restock rejected. ")+deliveryText(result.delivery));toast(decision==="approved"?"បានអនុម័ត":"បានបដិសេធ");},true);
+  run(async()=>{const result=await api("/api/restock_review",{id,version:r.version,reviewKey:r.reviewKey||r.createdAt,decision,note,password});await loadState(selectedDate);return result;},result=>{refresh();operationMessage((decision==="approved"?"Restock approved. ":"Pending restock deleted. ")+(decision==="approved"?deliveryText(result.delivery):"No Telegram message sent."));toast(decision==="approved"?"បានអនុម័ត":"បានលុបសំណើ");},true);
 }
 
 $("restockReset").addEventListener("click",()=>{if(!busy)resetRestock()});
